@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { validateRequest } from '../middleware/validate-request';
-import { createUser, getUsers } from '../controllers/user-controller';
+import { createUser, getUsers, getUserById } from '../controllers/user-controller';
 import { SORT_ORDER_ASC, SORT_ORDER_DESC } from '../constants-types/sort-order';
+import { isValidId } from '../db/utils/id-validation';
 
 const createUserSchema = z.object({
     body: z.object({
@@ -17,8 +18,16 @@ const getUsersSchema = z.object({
     }),
 });
 
+const getUserByIdSchema = z.object({
+    params: z.object({
+        id: z.string().refine((id) => isValidId(id), 'Invalid id'),
+    }),
+});
+
 export const userRouter = Router();
 
 userRouter.post('/', validateRequest(createUserSchema), createUser);
 
 userRouter.get('/', validateRequest(getUsersSchema), getUsers);
+
+userRouter.get('/:id', validateRequest(getUserByIdSchema), getUserById);

@@ -13,3 +13,7 @@ export async function findAllUsers(sortOrder?: SortOrder) {
     const direction = sortOrder === SORT_ORDER_ASC ? 1 : -1;
     return User.find().sort({ createdAt: direction });
 }
+
+export async function findUserById(id: string) {
+    return User.findById(id);
+}

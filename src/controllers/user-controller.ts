@@ -1,6 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
-import { ConflictError } from '../errors/api-errors';
-import { findUserByEmail, createNewUser, findAllUsers } from '../db/queries/user-queries';
+import { ConflictError, NotFoundError } from '../errors/api-errors';
+import {
+    findUserByEmail,
+    createNewUser,
+    findAllUsers,
+    findUserById,
+} from '../db/queries/user-queries';
 import { isSortOrder } from '../constants-types/sort-order';
 
 export async function createUser(req: Request, res: Response, next: NextFunction) {
@@ -22,6 +27,19 @@ export async function getUsers(req: Request, res: Response, next: NextFunction) 
         const sortOrder = isSortOrder(req.query.created) ? req.query.created : undefined;
         const users = await findAllUsers(sortOrder);
         return res.status(200).json(users);
+    } catch (error) {
+        return next(error);
+    }
+}
+
+export async function getUserById(req: Request, res: Response, next: NextFunction) {
+    try {
+        const { id } = req.params;
+        const user = await findUserById(id);
+        if (!user) {
+            return next(new NotFoundError('User not found'));
+        }
+        return res.status(200).json(user);
     } catch (error) {
         return next(error);
     }
