@@ -1,0 +1,15 @@
+import { User } from '../models/user-model';
+import { SORT_ORDER_ASC, SortOrder } from '../../constants-types/sort-order';
+
+export async function findUserByEmail(email: string) {
+    return User.findOne({ email });
+}
+
+export async function createNewUser(name: string, email: string) {
+    return User.create({ name, email });
+}
+
+export async function findAllUsers(sortOrder?: SortOrder) {
+    const direction = sortOrder === SORT_ORDER_ASC ? 1 : -1;
+    return User.find().sort({ createdAt: direction });
+}

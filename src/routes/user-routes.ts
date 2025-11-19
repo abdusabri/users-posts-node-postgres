@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validateRequest } from '../middleware/validate-request';
 import { createUser, getUsers } from '../controllers/user-controller';
-import { SORT_ORDER_ASC, SORT_ORDER_DESC } from '../constants/sort-order';
+import { SORT_ORDER_ASC, SORT_ORDER_DESC } from '../constants-types/sort-order';
 
 const createUserSchema = z.object({
     body: z.object({
