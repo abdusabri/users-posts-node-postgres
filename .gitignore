@@ -1,6 +1,8 @@
 .DS_Store
 .idea
 .env
+docker/*.env
+docker/**/*.env
 node_modules
 npm-debug.log
 coverage

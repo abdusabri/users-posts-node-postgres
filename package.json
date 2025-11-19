@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "start": "ts-node src/index.ts",
-    "test": "set DEBUG=* && jest --testPathPattern=test --coverage"
+    "test": "set DEBUG=* && jest --testPathPattern=test --coverage",
+    "mongo:start": "bash scripts/run-mongodb.sh"
   },
   "author": "Christoph Fey",
   "license": "ISC",
