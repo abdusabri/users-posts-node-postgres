@@ -17,6 +17,10 @@ This project skeleton contains a basic Express setup one endpoint to create a us
 
 Feel free to add or change this project as you like.
 
+## Environment Variables
+
+Create an `.env` file based on `.env.example`. The server loads configuration through `src/env.ts`, which validates required keys via Zod before booting. Ensure `MONGODB_URI` and `PORT` are defined (or rely on the defaults baked into the schema) before running scripts.
+
 ## Local MongoDB
 
 1. Copy the sample env file and adjust credentials if needed.
