@@ -7,7 +7,9 @@ import { NotFoundError } from './errors/api-errors';
 
 export const app = express();
 
-app.use(helmet()).use(cors()).use(express.json()).options('*', cors());
+app.use(helmet());
+app.use(cors());
+app.use(express.json());
 
 app.use('/users', userRouter);
 
