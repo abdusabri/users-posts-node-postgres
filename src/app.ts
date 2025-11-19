@@ -1,14 +1,9 @@
-import express, { Request, Response } from 'express';
+import express from 'express';
 import cors from 'cors';
+import { userRouter } from './routes/user-routes';
 
 export const app = express();
 
 app.use(cors()).use(express.json()).options('*', cors());
 
-app.post('/users', (req: Request, res: Response) => {
-    res.send({}).status(201);
-});
-
-app.get('/users', (req: Request, res: Response) => {
-    res.send([]).status(200);
-});
+app.use('/users', userRouter);
