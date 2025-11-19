@@ -6,6 +6,15 @@ config();
 const envSchema = z.object({
     PORT: z.coerce.number().int().positive().default(3111),
     MONGODB_URI: z.string().startsWith('mongodb://'),
+    ALLOWED_ORIGINS: z
+        .string()
+        .or(z.array(z.string()))
+        .transform((val) => {
+            if (typeof val === 'string') {
+                return val.split(',').map((origin) => origin.trim());
+            }
+            return val;
+        }),
 });
 
 const parsed = envSchema.safeParse(process.env);
