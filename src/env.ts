@@ -5,13 +5,13 @@ config();
 
 const envSchema = z.object({
     PORT: z.coerce.number().int().positive().default(3111),
-    MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
+    MONGODB_URI: z.string().startsWith('mongodb://'),
 });
 
 const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
-    console.error(parsed.error.flatten().fieldErrors);
+    console.error(z.treeifyError(parsed.error));
     throw new Error('Invalid environment variables');
 }
 
