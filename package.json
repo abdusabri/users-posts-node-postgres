@@ -8,6 +8,7 @@
         "start:prod": "ts-node src/index.ts",
         "test": "set DEBUG=* && jest --testPathPattern=test --coverage",
         "mongo:start": "bash scripts/run-mongodb.sh",
+        "type:check": "tsc --noEmit",
         "format:check": "prettier --check .",
         "format:fix": "prettier --write ."
     },
