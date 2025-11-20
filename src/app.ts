@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
+import swaggerDocument from './swagger.json';
 import { userRouter } from './routes/user-routes';
 import { errorHandler } from './middleware/error-handler';
 import { NotFoundError } from './errors/api-errors';
@@ -17,6 +19,18 @@ app.use(
 app.use(express.json());
 
 app.use('/users', userRouter);
+
+const swaggerDocs = {
+    ...swaggerDocument,
+    servers: [
+        {
+            url: `http://localhost:${env.PORT}`,
+            description: 'Local server',
+        },
+    ],
+};
+
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocs));
 
 app.all('*', (_, __, next) => {
     next(new NotFoundError('Route not found'));

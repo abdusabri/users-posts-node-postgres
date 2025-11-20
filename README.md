@@ -72,6 +72,16 @@ Start the development server with hot-reloading:
 npm start
 ```
 
+### 5. Access API Documentation
+
+Once the server is running, you can access the Swagger UI documentation at:
+
+```text
+http://localhost:<YOUR_PORT>/api-docs
+```
+
+This interface allows you to explore the API endpoints and test them manually.
+
 ## Scripts
 
 | Script                 | Description                                                         |
