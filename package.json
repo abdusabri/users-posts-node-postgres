@@ -13,6 +13,10 @@
     },
     "author": "Christoph Fey",
     "license": "ISC",
+    "engines": {
+        "node": "18.20.8",
+        "npm": "10.8.2"
+    },
     "dependencies": {
         "cors": "^2.8.5",
         "dotenv": "^16.3.1",
