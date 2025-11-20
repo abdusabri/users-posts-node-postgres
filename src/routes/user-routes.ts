@@ -7,7 +7,11 @@ import { isValidId } from '../db/utils/id-validation';
 
 const createUserSchema = z.object({
     body: z.object({
-        name: z.string().min(3, 'Name is required').trim(),
+        name: z
+            .string('Name is required')
+            .min(3, 'Name is too short')
+            .max(100, 'Name is too long')
+            .trim(),
         email: z.email('Valid email is required').toLowerCase().trim(),
     }),
 });
