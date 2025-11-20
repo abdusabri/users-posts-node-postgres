@@ -10,6 +10,8 @@ export async function createNewUser(name: string, email: string) {
 }
 
 export async function findAllUsers(sortOrder?: SortOrder) {
+    if (!sortOrder) return User.find();
+
     const direction = sortOrder === SORT_ORDER_ASC ? 1 : -1;
     return User.find().sort({ createdAt: direction });
 }
