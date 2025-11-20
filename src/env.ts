@@ -5,7 +5,7 @@ config();
 
 const envSchema = z.object({
     PORT: z.coerce.number().int().positive().default(3111),
-    MONGODB_URI: z.string().startsWith('mongodb://'),
+    MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//),
     ALLOWED_ORIGINS: z
         .string()
         .or(z.array(z.string()))
