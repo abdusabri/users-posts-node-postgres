@@ -4,19 +4,19 @@ This project contains a small TypeScript/Express API that manages users in Mongo
 
 ## Overview
 
--   TypeScript Express app with Zod-based validation
--   MongoDB persistence via Mongoose
--   User CRUD endpoints:
-    -   `POST /users` – create a user
-    -   `GET /users` – list users with optional creation-date sorting
-    -   `GET /users/:id` – fetch a single user (bonus)
--   Jest test suite with in-memory MongoDB
+- TypeScript Express app with Zod-based validation
+- MongoDB persistence via Mongoose
+- User CRUD endpoints:
+  - `POST /users` – create a user
+  - `GET /users` – list users with optional creation-date sorting
+  - `GET /users/:id` – fetch a single user (bonus)
+- Jest test suite with in-memory MongoDB
 
 ## Prerequisites
 
--   Node.js: `18.20.8` (see `package.json` engines) - (Recommended to use `nvm` and `.nvmrc`)
--   npm: `10.8.2` (see `package.json` engines)
--   Docker (optional, for local MongoDB via helper script)
+- Node.js: `18.20.8` (see `package.json` engines) - (Recommended to use `nvm` and `.nvmrc`)
+- npm: `10.8.2` (see `package.json` engines)
+- Docker (optional, for local MongoDB via helper script)
 
 ## Quick Start
 
@@ -40,9 +40,9 @@ cp .env.example .env
 
 The following variables are supported:
 
--   `PORT`: The port the server will listen on (default: `3111`).
--   `MONGODB_URI`: Connection string for MongoDB.
--   `ALLOWED_ORIGINS`: A single value, or comma-separated list of allowed CORS origins. For dev, you can set it to `*`
+- `PORT`: The port the server will listen on (default: `3111`).
+- `MONGODB_URI`: Connection string for MongoDB.
+- `ALLOWED_ORIGINS`: A single value, or comma-separated list of allowed CORS origins. For dev, you can set it to `*`
 
 ### 3. Start Local Database
 
@@ -130,11 +130,11 @@ scripts/
 
 Key flows:
 
--   HTTP request → `src/app.ts` → `src/routes/user-routes.ts`
--   Request validation with Zod via `validate-request`
--   Business logic in `user-controller.ts`
--   Persistence in `db/queries/user-queries.ts` backed by `db/models/user-model.ts`
--   Errors centralized via `error-handler.ts` and `errors/api-errors.ts`
+- HTTP request → `src/app.ts` → `src/routes/user-routes.ts`
+- Request validation with Zod via `validate-request`
+- Business logic in `user-controller.ts`
+- Persistence in `db/queries/user-queries.ts` backed by `db/models/user-model.ts`
+- Errors centralized via `error-handler.ts` and `errors/api-errors.ts`
 
 ## Testing
 
@@ -150,19 +150,19 @@ Tests are located in the `test/` directory.
 
 ## Tech Stack
 
--   **Runtime**: Node.js
--   **Language**: TypeScript
--   **Framework**: Express.js
--   **Database**: MongoDB (with Mongoose)
--   **Validation**: Zod
--   **Testing**: Jest, Supertest
--   **Tooling**: ESLint, Prettier, Nodemon
+- **Runtime**: Node.js
+- **Language**: TypeScript
+- **Framework**: Express.js
+- **Database**: MongoDB (with Mongoose)
+- **Validation**: Zod
+- **Testing**: Jest, Supertest
+- **Tooling**: ESLint, Prettier, Nodemon
 
 ## API Overview
 
 Base URL (local):
 
--   `http://localhost:<PORT>` (default `http://localhost:3111`)
+- `http://localhost:<PORT>` (default `http://localhost:3111`)
 
 ### `POST /users`
 
@@ -179,12 +179,12 @@ Request body:
 
 Constraints (enforced via Zod and Mongoose):
 
--   `name`: required, string, trimmed, length between 3 and 100 characters
--   `email`: required, valid email format, lowercased, unique across users
+- `name`: required, string, trimmed, length between 3 and 100 characters
+- `email`: required, valid email format, lowercased, unique across users
 
 Responses:
 
--   `201 Created` with JSON body containing the created user:
+- `201 Created` with JSON body containing the created user:
 
     ```json
     {
@@ -196,8 +196,8 @@ Responses:
     }
     ```
 
--   `400 Bad Request` with validation details when payload is invalid
--   `409 Conflict` when the email already exists
+- `400 Bad Request` with validation details when payload is invalid
+- `409 Conflict` when the email already exists
 
 ### `GET /users`
 
@@ -205,19 +205,19 @@ List users, optionally sorted by creation date.
 
 Query parameters:
 
--   `created` (optional):
-    -   `'asc'` – sort by `createdAt` ascending (oldest first)
-    -   `'desc'` – sort by `createdAt` descending (newest first)
+- `created` (optional):
+  - `'asc'` – sort by `createdAt` ascending (oldest first)
+  - `'desc'` – sort by `createdAt` descending (newest first)
 
 Examples:
 
--   `GET /users` – unsorted list (default MongoDB behavior)
--   `GET /users?created=asc` – ascending creation date
--   `GET /users?created=desc` – descending creation date
+- `GET /users` – unsorted list (default MongoDB behavior)
+- `GET /users?created=asc` – ascending creation date
+- `GET /users?created=desc` – descending creation date
 
 Responses:
 
--   `200 OK` with JSON array of users (may be empty)
+- `200 OK` with JSON array of users (may be empty)
 
 ### `GET /users/:id`
 
@@ -225,19 +225,19 @@ Fetch a single user by id.
 
 Path parameters:
 
--   `id`: MongoDB ObjectId
+- `id`: MongoDB ObjectId
 
 Responses:
 
--   `200 OK` with user JSON when found
--   `400 Bad Request` when `id` is not a valid ObjectId
--   `404 Not Found` when no user exists for the given `id`
+- `200 OK` with user JSON when found
+- `400 Bad Request` when `id` is not a valid ObjectId
+- `404 Not Found` when no user exists for the given `id`
 
 ---
 
 ## Error Handling Model
 
--   All validation errors from Zod are normalized into a `400` response with shape:
+- All validation errors from Zod are normalized into a `400` response with shape:
 
     ```json
     {
@@ -246,10 +246,10 @@ Responses:
     }
     ```
 
--   Application-specific errors are thrown using subclasses of `APIError` in `errors/api-errors.ts`
--   Unknown errors are converted into a `500 Internal Server Error` by `error-handler.ts`
+- Application-specific errors are thrown using subclasses of `APIError` in `errors/api-errors.ts`
+- Unknown errors are converted into a `500 Internal Server Error` by `error-handler.ts`
 
 ## Additional Notes
 
--   Security headers are added using `helmet`.
--   Mongoose models use `timestamps: true` and customize `toJSON` to expose `id` instead of `_id`.
+- Security headers are added using `helmet`.
+- Mongoose models use `timestamps: true` and customize `toJSON` to expose `id` instead of `_id`.
