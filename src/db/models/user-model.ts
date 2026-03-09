@@ -34,4 +34,6 @@ const userSchema = new Schema<IUser>(
     },
 );
 
+userSchema.index({ name: 'text', email: 'text' });
+
 export const User = mongoose.model<IUser>('User', userSchema);

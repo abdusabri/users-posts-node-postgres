@@ -9,11 +9,12 @@ export async function createNewUser(name: string, email: string) {
     return User.create({ name, email });
 }
 
-export async function findAllUsers(sortOrder?: SortOrder) {
-    if (!sortOrder) return User.find();
+export async function findUsers(sortOrder?: SortOrder, search?: string) {
+    if (!sortOrder && !search) return User.find();
 
     const direction = sortOrder === SORT_ORDER_ASC ? 1 : -1;
-    return User.find().sort({ createdAt: direction });
+    const query = search ? { $text: { $search: search, $caseSensitive: false } } : {};
+    return User.find(query).sort({ createdAt: direction });
 }
 
 export async function findUserById(id: string) {

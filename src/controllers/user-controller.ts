@@ -3,7 +3,7 @@ import { ConflictError, NotFoundError } from '../errors/api-errors';
 import {
     findUserByEmail,
     createNewUser,
-    findAllUsers,
+    findUsers,
     findUserById,
     updateUserName,
     deleteUserById,
@@ -27,7 +27,9 @@ export async function createUser(req: Request, res: Response, next: NextFunction
 export async function getUsers(req: Request, res: Response, next: NextFunction) {
     try {
         const sortOrder = isSortOrder(req.query.created) ? req.query.created : undefined;
-        const users = await findAllUsers(sortOrder);
+        const search =
+            req.query.search && typeof req.query.search === 'string' ? req.query.search : undefined;
+        const users = await findUsers(sortOrder, search);
         return res.status(200).json(users);
     } catch (error) {
         return next(error);

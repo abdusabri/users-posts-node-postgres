@@ -27,6 +27,7 @@ const createUserSchema = z.object({
 const getUsersSchema = z.object({
     query: z.object({
         created: z.enum([SORT_ORDER_ASC, SORT_ORDER_DESC]).optional(),
+        search: z.string().optional(),
     }),
 });
 
