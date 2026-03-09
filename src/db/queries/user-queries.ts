@@ -19,3 +19,7 @@ export async function findAllUsers(sortOrder?: SortOrder) {
 export async function findUserById(id: string) {
     return User.findById(id);
 }
+
+export async function updateUserName(id: string, name: string) {
+    return User.findByIdAndUpdate(id, { name }, { new: true });
+}

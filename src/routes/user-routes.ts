@@ -1,17 +1,19 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { validateRequest } from '../middleware/validate-request';
-import { createUser, getUsers, getUserById } from '../controllers/user-controller';
+import { createUser, getUsers, getUserById, updateUser } from '../controllers/user-controller';
 import { SORT_ORDER_ASC, SORT_ORDER_DESC } from '../constants-types/sort-order';
 import { isValidId } from '../db/utils/id-validation';
 
+const nameSchema = z
+    .string('Name is required')
+    .min(3, 'Name is too short')
+    .max(100, 'Name is too long')
+    .trim();
+
 const createUserSchema = z.object({
     body: z.object({
-        name: z
-            .string('Name is required')
-            .min(3, 'Name is too short')
-            .max(100, 'Name is too long')
-            .trim(),
+        name: nameSchema,
         email: z.email('Valid email is required').toLowerCase().trim(),
     }),
 });
@@ -28,6 +30,15 @@ const getUserByIdSchema = z.object({
     }),
 });
 
+const patchUserSchema = z.object({
+    params: z.object({
+        id: z.string().refine((id) => isValidId(id), 'Invalid id'),
+    }),
+    body: z.object({
+        name: nameSchema,
+    }),
+});
+
 export const userRouter = Router();
 
 userRouter.post('/', validateRequest(createUserSchema), createUser);
@@ -35,3 +46,5 @@ userRouter.post('/', validateRequest(createUserSchema), createUser);
 userRouter.get('/', validateRequest(getUsersSchema), getUsers);
 
 userRouter.get('/:id', validateRequest(getUserByIdSchema), getUserById);
+
+userRouter.patch('/:id', validateRequest(patchUserSchema), updateUser);
