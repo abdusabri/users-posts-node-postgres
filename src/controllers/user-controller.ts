@@ -6,6 +6,7 @@ import {
     findAllUsers,
     findUserById,
     updateUserName,
+    deleteUserById,
 } from '../db/queries/user-queries';
 import { isSortOrder } from '../constants-types/sort-order';
 
@@ -50,12 +51,29 @@ export async function updateUser(req: Request, res: Response, next: NextFunction
     try {
         const { id } = req.params;
         const { name } = req.body;
+
         const user = await findUserById(id);
         if (!user) {
             return next(new NotFoundError('User not found'));
         }
+
         const updatedUser = await updateUserName(id, name);
         return res.status(200).json(updatedUser);
+    } catch (error) {
+        return next(error);
+    }
+}
+
+export async function deleteUser(req: Request, res: Response, next: NextFunction) {
+    try {
+        const { id } = req.params;
+        const user = await findUserById(id);
+        if (!user) {
+            return next(new NotFoundError('User not found'));
+        }
+
+        await deleteUserById(id);
+        return res.status(204).send();
     } catch (error) {
         return next(error);
     }

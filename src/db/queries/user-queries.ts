@@ -23,3 +23,7 @@ export async function findUserById(id: string) {
 export async function updateUserName(id: string, name: string) {
     return User.findByIdAndUpdate(id, { name }, { new: true });
 }
+
+export async function deleteUserById(id: string) {
+    return User.findByIdAndDelete(id);
+}
