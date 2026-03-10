@@ -17,19 +17,30 @@ const nameSchema = z
     .max(100, 'Name is too long')
     .trim();
 
+const favoriteFoodSchema = z
+    .string('Favorite food cannot be empty')
+    .min(3, 'Favorite food must be at least 3 characters')
+    .max(50, 'Favorite food is too long')
+    .trim();
+
+const hobbySchema = z.object({
+    name: z
+        .string('Hobby name is required')
+        .min(3, 'Hobby name is too short')
+        .max(100, 'Hobby name is too long')
+        .trim(),
+    frequencyPerWeek: z
+        .number('Frequency per week must be a number')
+        .int('Frequency per week must be an integer')
+        .min(1, 'Frequency per week must be at least 1'),
+});
+
 const createUserSchema = z.object({
     body: z.object({
         name: nameSchema,
         email: z.email('Valid email is required').toLowerCase().trim(),
-        favoriteFoods: z
-            .array(
-                z
-                    .string('Favorite food cannot be empty')
-                    .min(3, 'Favorite food must be at least 3 characters')
-                    .max(50, 'Favorite food is too long')
-                    .trim(),
-            )
-            .optional(),
+        favoriteFoods: z.array(favoriteFoodSchema).optional(),
+        hobbies: z.array(hobbySchema).optional(),
     }),
 });
 

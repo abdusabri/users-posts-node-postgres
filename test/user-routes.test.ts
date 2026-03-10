@@ -21,6 +21,28 @@ describe('User routes', () => {
             expect(createdUser?.email).toBe(payload.email);
         });
 
+        it('creates a user with favorite foods and hobbies', async () => {
+            const payload = {
+                name: 'Jane Foodie',
+                email: 'jane-foodie@example.com',
+                favoriteFoods: ['Pizza', 'Pasta'],
+                hobbies: [
+                    {
+                        name: 'Running',
+                        frequencyPerWeek: 4,
+                    },
+                ],
+            };
+
+            const response = await request(app).post('/users').send(payload).expect(201);
+
+            expect(response.body).toMatchObject(payload);
+
+            const createdUser = await findUserById(response.body.id);
+            expect(createdUser?.favoriteFoods).toEqual(payload.favoriteFoods);
+            expect(createdUser?.hobbies).toMatchObject(payload.hobbies);
+        });
+
         it('returns validation errors for missing name', async () => {
             const response = await request(app)
                 .post('/users')

@@ -1,9 +1,31 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
+export interface IHobby {
+    name: string;
+    frequencyPerWeek: number;
+}
+
+export const HobbySchema = new Schema<IHobby>(
+    {
+        name: {
+            type: String,
+            required: true,
+            trim: true,
+        },
+        frequencyPerWeek: {
+            type: Number,
+            required: true,
+            min: 1,
+        },
+    },
+    { _id: false },
+);
+
 export interface IUser extends Document {
     name: string;
     email: string;
     favoriteFoods?: string[];
+    hobbies?: IHobby[];
 }
 
 const userSchema = new Schema<IUser>(
@@ -23,6 +45,10 @@ const userSchema = new Schema<IUser>(
         },
         favoriteFoods: {
             type: [String],
+            required: false,
+        },
+        hobbies: {
+            type: [HobbySchema],
             required: false,
         },
     },

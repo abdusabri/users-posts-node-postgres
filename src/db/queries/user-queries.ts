@@ -1,12 +1,17 @@
-import { User } from '../models/user-model';
+import { User, IHobby } from '../models/user-model';
 import { SORT_ORDER_ASC, SortOrder } from '../../constants-types/sort-order';
 
 export async function findUserByEmail(email: string) {
     return User.findOne({ email });
 }
 
-export async function createNewUser(name: string, email: string, favoriteFoods?: string[]) {
-    return User.create({ name, email, favoriteFoods });
+export async function createNewUser(
+    name: string,
+    email: string,
+    favoriteFoods?: string[],
+    hobbies?: IHobby[],
+) {
+    return User.create({ name, email, favoriteFoods, hobbies });
 }
 
 export async function findUsers(sortOrder?: SortOrder, search?: string) {
