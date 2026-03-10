@@ -5,8 +5,8 @@ export async function findUserByEmail(email: string) {
     return User.findOne({ email });
 }
 
-export async function createNewUser(name: string, email: string) {
-    return User.create({ name, email });
+export async function createNewUser(name: string, email: string, favoriteFoods?: string[]) {
+    return User.create({ name, email, favoriteFoods });
 }
 
 export async function findUsers(sortOrder?: SortOrder, search?: string) {

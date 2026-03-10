@@ -12,12 +12,12 @@ import { isSortOrder } from '../constants-types/sort-order';
 
 export async function createUser(req: Request, res: Response, next: NextFunction) {
     try {
-        const { name, email } = req.body;
+        const { name, email, favoriteFoods } = req.body;
         const existingUser = await findUserByEmail(email);
         if (existingUser) {
             return next(new ConflictError('Email already exists'));
         }
-        const user = await createNewUser(name, email);
+        const user = await createNewUser(name, email, favoriteFoods);
         return res.status(201).json(user);
     } catch (error) {
         return next(error);

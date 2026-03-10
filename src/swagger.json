@@ -37,6 +37,14 @@
                         "type": "string",
                         "format": "email"
                     },
+                    "favoriteFoods": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "minLength": 3,
+                            "maxLength": 50
+                        }
+                    },
                     "createdAt": {
                         "type": "string",
                         "format": "date-time"
@@ -68,6 +76,14 @@
                     "email": {
                         "type": "string",
                         "format": "email"
+                    },
+                    "favoriteFoods": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "minLength": 3,
+                            "maxLength": 50
+                        }
                     }
                 }
             },

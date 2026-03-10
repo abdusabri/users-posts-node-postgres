@@ -3,6 +3,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 export interface IUser extends Document {
     name: string;
     email: string;
+    favoriteFoods?: string[];
 }
 
 const userSchema = new Schema<IUser>(
@@ -19,6 +20,10 @@ const userSchema = new Schema<IUser>(
             lowercase: true,
             trim: true,
             index: true,
+        },
+        favoriteFoods: {
+            type: [String],
+            required: false,
         },
     },
     {

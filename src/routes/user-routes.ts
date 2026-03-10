@@ -21,6 +21,15 @@ const createUserSchema = z.object({
     body: z.object({
         name: nameSchema,
         email: z.email('Valid email is required').toLowerCase().trim(),
+        favoriteFoods: z
+            .array(
+                z
+                    .string('Favorite food cannot be empty')
+                    .min(3, 'Favorite food must be at least 3 characters')
+                    .max(50, 'Favorite food is too long')
+                    .trim(),
+            )
+            .optional(),
     }),
 });
 
