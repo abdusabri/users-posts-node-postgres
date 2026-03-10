@@ -1,4 +1,10 @@
-import mongoose, { Document, Schema } from 'mongoose';
+import mongoose, {
+    Schema,
+    type CallbackWithoutResultAndOptionalError,
+    type Document,
+    type Query,
+} from 'mongoose';
+import type { IPost } from './post-model';
 
 export interface IHobby {
     name: string;
@@ -26,6 +32,7 @@ export interface IUser extends Document {
     email: string;
     favoriteFoods?: string[];
     hobbies?: IHobby[];
+    posts?: IPost[];
 }
 
 const userSchema = new Schema<IUser>(
@@ -55,6 +62,7 @@ const userSchema = new Schema<IUser>(
     {
         timestamps: true,
         toJSON: {
+            virtuals: true,
             transform: function (_doc, ret) {
                 ret.id = ret._id;
                 delete ret._id;
@@ -62,9 +70,26 @@ const userSchema = new Schema<IUser>(
                 return ret;
             },
         },
+        toObject: { virtuals: true },
     },
 );
 
 userSchema.index({ name: 'text', email: 'text' });
+userSchema.virtual('posts', {
+    ref: 'Post',
+    localField: '_id',
+    foreignField: 'author',
+});
+
+function autoPopulatePosts(
+    this: Query<unknown, IUser>,
+    next: CallbackWithoutResultAndOptionalError,
+) {
+    this.populate('posts');
+    next();
+}
+
+userSchema.pre('find', autoPopulatePosts);
+userSchema.pre('findOne', autoPopulatePosts);
 
 export const User = mongoose.model<IUser>('User', userSchema);

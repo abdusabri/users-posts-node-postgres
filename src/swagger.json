@@ -21,6 +21,15 @@
                     "type": "string"
                 },
                 "description": "User ID"
+            },
+            "PostId": {
+                "in": "path",
+                "name": "id",
+                "required": true,
+                "schema": {
+                    "type": "string"
+                },
+                "description": "Post ID"
             }
         },
         "schemas": {
@@ -39,6 +48,64 @@
                     "frequencyPerWeek": {
                         "type": "integer",
                         "minimum": 1
+                    }
+                }
+            },
+            "Post": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 200
+                    },
+                    "content": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "author": {
+                        "type": "string",
+                        "description": "User ID of the post author"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "PostList": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/components/schemas/Post"
+                }
+            },
+            "CreatePostRequest": {
+                "type": "object",
+                "required": [
+                    "title",
+                    "content",
+                    "authorId"
+                ],
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 200
+                    },
+                    "content": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "authorId": {
+                        "type": "string",
+                        "description": "User ID of the post author"
                     }
                 }
             },
@@ -67,6 +134,12 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/Hobby"
+                        }
+                    },
+                    "posts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Post"
                         }
                     },
                     "createdAt": {
@@ -205,6 +278,94 @@
                     },
                     "409": {
                         "description": "Email already exists"
+                    }
+                }
+            }
+        },
+        "/posts": {
+            "get": {
+                "summary": "Get all posts",
+                "tags": [
+                    "Posts"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of posts",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PostList"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "summary": "Create a new post",
+                "tags": [
+                    "Posts"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreatePostRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Post created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Post"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error"
+                    },
+                    "404": {
+                        "description": "Author not found"
+                    },
+                    "409": {
+                        "description": "Post title already exists"
+                    }
+                }
+            }
+        },
+        "/posts/{id}": {
+            "get": {
+                "summary": "Get post by ID",
+                "tags": [
+                    "Posts"
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PostId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Post found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Post"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid ID format"
+                    },
+                    "404": {
+                        "description": "Post not found"
                     }
                 }
             }

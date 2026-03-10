@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
 import swaggerDocument from './swagger.json';
 import { userRouter } from './routes/user-routes';
+import { postRouter } from './routes/post-routes';
 import { errorHandler } from './middleware/error-handler';
 import { NotFoundError } from './errors/api-errors';
 import { env } from './env';
@@ -19,6 +20,8 @@ app.use(
 app.use(express.json());
 
 app.use('/users', userRouter);
+
+app.use('/posts', postRouter);
 
 const swaggerDocs = {
     ...swaggerDocument,
