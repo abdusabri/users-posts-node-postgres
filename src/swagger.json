@@ -200,14 +200,25 @@
             },
             "UpdateUserRequest": {
                 "type": "object",
-                "required": [
-                    "name"
-                ],
                 "properties": {
                     "name": {
                         "type": "string",
                         "minLength": 3,
                         "maxLength": 100
+                    },
+                    "favoriteFoods": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "minLength": 3,
+                            "maxLength": 50
+                        }
+                    },
+                    "hobbies": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Hobby"
+                        }
                     }
                 }
             },

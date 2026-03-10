@@ -252,6 +252,55 @@ describe('User routes', () => {
             expect(response.body.name).toBe('Updated Self');
         });
 
+        it('updates the authenticated user favorite foods and hobbies', async () => {
+            const { token, userId } = await createAuthenticatedUser({
+                name: 'Profile Update',
+                email: 'profile-update@example.com',
+            });
+            const payload = {
+                favoriteFoods: ['Sushi', 'Tacos'],
+                hobbies: [
+                    {
+                        name: 'Cycling',
+                        frequencyPerWeek: 3,
+                    },
+                    {
+                        name: 'Reading',
+                        frequencyPerWeek: 7,
+                    },
+                ],
+            };
+
+            const response = await request(app)
+                .patch(`/users/${userId}`)
+                .set('Authorization', `Bearer ${token}`)
+                .send(payload)
+                .expect(200);
+
+            expect(response.body.favoriteFoods).toEqual(payload.favoriteFoods);
+            expect(response.body.hobbies).toMatchObject(payload.hobbies);
+
+            const updatedUser = await findUserById(userId);
+            expect(updatedUser?.favoriteFoods).toEqual(payload.favoriteFoods);
+            expect(updatedUser?.hobbies).toMatchObject(payload.hobbies);
+        });
+
+        it('rejects patch requests with no update fields', async () => {
+            const { token, userId } = await createAuthenticatedUser({
+                name: 'Empty Patch',
+                email: 'empty-patch@example.com',
+            });
+
+            const response = await request(app)
+                .patch(`/users/${userId}`)
+                .set('Authorization', `Bearer ${token}`)
+                .send({})
+                .expect(400);
+
+            expect(response.body.error).toBe('Validation failed');
+            expect(response.body.details[0].path).toBe('body');
+        });
+
         it('returns 401 when updating without authentication', async () => {
             const user = await createPersistedUser({
                 name: 'No Auth',

@@ -86,9 +86,19 @@ const patchUserSchema = z.object({
     params: z.object({
         id: z.string().refine((id) => isValidId(id), 'Invalid id'),
     }),
-    body: z.object({
-        name: nameSchema,
-    }),
+    body: z
+        .object({
+            name: nameSchema.optional(),
+            favoriteFoods: z.array(favoriteFoodSchema).optional(),
+            hobbies: z.array(hobbySchema).optional(),
+        })
+        .refine(
+            ({ name, favoriteFoods, hobbies }) =>
+                name !== undefined || favoriteFoods !== undefined || hobbies !== undefined,
+            {
+                message: 'At least one field is required',
+            },
+        ),
 });
 
 const deleteUserSchema = z.object({

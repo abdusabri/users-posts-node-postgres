@@ -1,6 +1,12 @@
 import { User, IHobby } from '../models/user-model';
 import { SORT_ORDER_ASC, type SortOrder } from '../../constants-types';
 
+type UpdateUserInput = {
+    name?: string;
+    favoriteFoods?: string[];
+    hobbies?: IHobby[];
+};
+
 export async function findUserByEmail(email: string) {
     return User.findOne({ email });
 }
@@ -31,8 +37,8 @@ export async function findUserById(id: string) {
     return User.findById(id);
 }
 
-export async function updateUserName(id: string, name: string) {
-    return User.findByIdAndUpdate(id, { name }, { new: true });
+export async function updateUserById(id: string, updates: UpdateUserInput) {
+    return User.findByIdAndUpdate(id, updates, { new: true });
 }
 
 export async function deleteUserById(id: string) {

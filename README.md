@@ -11,7 +11,7 @@ This project contains a TypeScript/Express REST API that manages users and posts
     -   `POST /users` – create a user account with a password
     -   `GET /users` – list users with optional creation-date sorting and text search
     -   `GET /users/:id` – fetch a single user (includes virtual posts)
-    -   `PATCH /users/:id` – update your own user name
+    -   `PATCH /users/:id` – update your own profile fields
     -   `DELETE /users/:id` – delete your own user account
 -   Auth endpoint:
     -   `POST /auth/login` – exchange email/password for a JWT
@@ -323,7 +323,7 @@ Responses:
 
 ### `PATCH /users/:id`
 
-Update your own user's name.
+Update your own user profile fields.
 
 Path parameters:
 
@@ -333,13 +333,25 @@ Request body:
 
 ```json
 {
-    "name": "Updated Name"
+    "name": "Updated Name",
+    "favoriteFoods": ["Sushi", "Tacos"],
+    "hobbies": [
+        {
+            "name": "Cycling",
+            "frequencyPerWeek": 3
+        }
+    ]
 }
 ```
 
 Constraints:
 
--   `name`: required, string, trimmed, length between 3 and 100 characters
+-   At least one of `name`, `favoriteFoods`, or `hobbies` is required
+-   `name` (optional): string, trimmed, length between 3 and 100 characters
+-   `favoriteFoods` (optional): array of strings, each trimmed, length between 3 and 50 characters
+-   `hobbies` (optional): array of objects, each with:
+    -   `name`: required, string, trimmed, length between 3 and 100 characters
+    -   `frequencyPerWeek`: required, positive integer (minimum 1)
 
 Responses:
 

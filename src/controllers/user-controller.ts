@@ -8,7 +8,7 @@ import {
     createNewUser,
     findUsers,
     findUserById,
-    updateUserName,
+    updateUserById,
     deleteUserById,
 } from '../db/queries/user-queries';
 import { isSortOrder } from '../constants-types';
@@ -57,7 +57,7 @@ export async function updateUser(req: Request, res: Response, next: NextFunction
     try {
         const authenticatedRequest = toAuthenticatedRequest(req);
         const { id } = req.params;
-        const { name } = req.body;
+        const { name, favoriteFoods, hobbies } = req.body;
         const { authenticatedUserId } = authenticatedRequest;
 
         if (id !== authenticatedUserId) {
@@ -69,7 +69,7 @@ export async function updateUser(req: Request, res: Response, next: NextFunction
             return next(new NotFoundError('User not found'));
         }
 
-        const updatedUser = await updateUserName(id, name);
+        const updatedUser = await updateUserById(id, { name, favoriteFoods, hobbies });
         return res.status(200).json(updatedUser);
     } catch (error) {
         return next(error);
