@@ -17,6 +17,7 @@ This project contains a TypeScript/Express REST API that manages users and posts
     -   `POST /auth/login` – exchange email/password for a JWT
 -   Post CRUD endpoints:
     -   `POST /posts` – create a post as the authenticated user
+    -   `PUT /posts/:id` – update your own post
     -   `GET /posts` – list all posts
     -   `GET /posts/:id` – fetch a single post
     -   `DELETE /posts/:id` – delete your own post
@@ -282,6 +283,7 @@ The following routes require an `Authorization: Bearer <token>` header:
 -   `PATCH /users/:id`
 -   `DELETE /users/:id`
 -   `POST /posts`
+-   `PUT /posts/:id`
 -   `DELETE /posts/:id`
 
 ### `GET /users`
@@ -438,6 +440,37 @@ Responses:
 -   `200 OK` with post JSON when found
 -   `400 Bad Request` when `id` is not a valid ObjectId
 -   `404 Not Found` when no post exists for the given `id`
+
+### `PUT /posts/:id`
+
+Update your own post.
+
+Path parameters:
+
+-   `id`: MongoDB ObjectId
+
+Request body:
+
+```json
+{
+    "title": "Updated Post Title",
+    "content": "This is the updated post content."
+}
+```
+
+Constraints:
+
+-   `title`: required, string, trimmed, length between 3 and 200 characters, unique across posts
+-   `content`: required, string, minimum 1 character
+
+Responses:
+
+-   `200 OK` with the updated post JSON
+-   `400 Bad Request` when `id` is not a valid ObjectId or validation fails
+-   `401 Unauthorized` when the bearer token is missing or invalid
+-   `403 Forbidden` when the authenticated user does not own the post
+-   `404 Not Found` when no post exists for the given `id`
+-   `409 Conflict` when another post already uses the requested title
 
 ### `DELETE /posts/:id`
 

@@ -1,9 +1,9 @@
 {
     "openapi": "3.0.0",
     "info": {
-        "title": "User API",
+        "title": "Users & Posts API",
         "version": "1.0.0",
-        "description": "API for managing users"
+        "description": "API for managing users and posts"
     },
     "servers": [
         {
@@ -94,6 +94,24 @@
                 }
             },
             "CreatePostRequest": {
+                "type": "object",
+                "required": [
+                    "title",
+                    "content"
+                ],
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 200
+                    },
+                    "content": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            },
+            "UpdatePostRequest": {
                 "type": "object",
                 "required": [
                     "title",
@@ -455,6 +473,59 @@
                     },
                     "404": {
                         "description": "Post not found"
+                    }
+                }
+            },
+            "put": {
+                "summary": "Update a post",
+                "tags": [
+                    "Posts"
+                ],
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PostId"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdatePostRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Post updated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Post"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error"
+                    },
+                    "401": {
+                        "description": "Authentication required"
+                    },
+                    "403": {
+                        "description": "Cannot update another user's post"
+                    },
+                    "404": {
+                        "description": "Post not found"
+                    },
+                    "409": {
+                        "description": "Post title already exists"
                     }
                 }
             },

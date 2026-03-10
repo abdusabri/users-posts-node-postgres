@@ -253,6 +253,132 @@ describe('Post routes', () => {
         });
     });
 
+    describe('PUT /posts/:id', () => {
+        it('updates a post when requested by its author', async () => {
+            const { token } = await createAuthenticatedUser({
+                name: 'Update Poster',
+                email: 'update-poster@example.com',
+            });
+
+            const createResponse = await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ title: 'Original Post', content: 'Original content' })
+                .expect(201);
+
+            const response = await request(app)
+                .put(`/posts/${createResponse.body.id}`)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ title: 'Updated Post', content: 'Updated content' })
+                .expect(200);
+
+            expect(response.body).toMatchObject({
+                id: createResponse.body.id,
+                title: 'Updated Post',
+                content: 'Updated content',
+                author: createResponse.body.author,
+            });
+
+            const updatedPost = await findPostById(createResponse.body.id);
+            expect(updatedPost?.title).toBe('Updated Post');
+            expect(updatedPost?.content).toBe('Updated content');
+        });
+
+        it('returns 401 when updating a post without authentication', async () => {
+            const { token } = await createAuthenticatedUser({
+                name: 'Protected Update',
+                email: 'protected-update@example.com',
+            });
+
+            const createResponse = await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ title: 'Locked Post', content: 'Protected content' })
+                .expect(201);
+
+            const response = await request(app)
+                .put(`/posts/${createResponse.body.id}`)
+                .send({ title: 'No Token', content: 'Blocked update' })
+                .expect(401);
+
+            expect(response.body.error).toBe('Authentication required');
+        });
+
+        it("returns 403 when updating another user's post", async () => {
+            const { token: ownerToken } = await createAuthenticatedUser({
+                name: 'Post Owner',
+                email: 'post-owner@example.com',
+            });
+            const { token: actorToken } = await createAuthenticatedUser({
+                name: 'Post Actor',
+                email: 'post-actor@example.com',
+            });
+
+            const createResponse = await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${ownerToken}`)
+                .send({ title: 'Owner Only Post', content: 'Not editable by others' })
+                .expect(201);
+
+            const response = await request(app)
+                .put(`/posts/${createResponse.body.id}`)
+                .set('Authorization', `Bearer ${actorToken}`)
+                .send({ title: 'Hijacked Title', content: 'Hijacked content' })
+                .expect(403);
+
+            expect(response.body.error).toBe('You can only update your own posts');
+        });
+
+        it('returns 409 when updating a post to a duplicate title', async () => {
+            const { token } = await createAuthenticatedUser({
+                name: 'Duplicate Updater',
+                email: 'duplicate-updater@example.com',
+            });
+
+            await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ title: 'Existing Title', content: 'Existing content' })
+                .expect(201);
+
+            const createResponse = await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ title: 'Second Title', content: 'Second content' })
+                .expect(201);
+
+            const response = await request(app)
+                .put(`/posts/${createResponse.body.id}`)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ title: 'Existing Title', content: 'Updated duplicate content' })
+                .expect(409);
+
+            expect(response.body.error).toBe('Post title already exists');
+        });
+
+        it('returns validation errors for missing content on update', async () => {
+            const { token } = await createAuthenticatedUser({
+                name: 'Validation Poster',
+                email: 'validation-poster@example.com',
+            });
+
+            const createResponse = await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ title: 'Validation Post', content: 'Validation content' })
+                .expect(201);
+
+            const response = await request(app)
+                .put(`/posts/${createResponse.body.id}`)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ title: 'Validation Post Updated' })
+                .expect(400);
+
+            expect(response.body.error).toBe('Validation failed');
+            expect(response.body.details[0].path).toBe('body.content');
+        });
+    });
+
     describe('DELETE /posts/:id', () => {
         it('deletes a post when requested by its author', async () => {
             const { token } = await createAuthenticatedUser({

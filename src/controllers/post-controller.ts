@@ -8,7 +8,15 @@ import {
     findPostById,
     findPosts,
     findPostByTitle,
+    updatePostById,
 } from '../db/queries/post-queries';
+
+function isPostOwnedByAuthenticatedUser(
+    authorId: { toString(): string },
+    authenticatedUserId: string,
+) {
+    return authorId.toString() === authenticatedUserId;
+}
 
 export async function createPost(req: Request, res: Response, next: NextFunction) {
     try {
@@ -57,6 +65,34 @@ export async function getPostById(req: Request, res: Response, next: NextFunctio
     }
 }
 
+export async function updatePost(req: Request, res: Response, next: NextFunction) {
+    try {
+        const authenticatedRequest = toAuthenticatedRequest(req);
+        const { id } = req.params;
+        const { title, content } = req.body;
+        const { authenticatedUserId } = authenticatedRequest;
+        const post = await findPostById(id);
+
+        if (!post) {
+            return next(new NotFoundError('Post not found'));
+        }
+
+        if (!isPostOwnedByAuthenticatedUser(post.author, authenticatedUserId)) {
+            return next(new ForbiddenError('You can only update your own posts'));
+        }
+
+        const existingPost = await findPostByTitle(title);
+        if (existingPost && existingPost.id !== id) {
+            return next(new ConflictError('Post title already exists'));
+        }
+
+        const updatedPost = await updatePostById(id, title, content);
+        return res.status(200).json(updatedPost);
+    } catch (error) {
+        return next(error);
+    }
+}
+
 export async function deletePost(req: Request, res: Response, next: NextFunction) {
     try {
         const authenticatedRequest = toAuthenticatedRequest(req);
@@ -68,7 +104,7 @@ export async function deletePost(req: Request, res: Response, next: NextFunction
             return next(new NotFoundError('Post not found'));
         }
 
-        if (`${post.author}` !== authenticatedUserId) {
+        if (!isPostOwnedByAuthenticatedUser(post.author, authenticatedUserId)) {
             return next(new ForbiddenError('You can only delete your own posts'));
         }
 

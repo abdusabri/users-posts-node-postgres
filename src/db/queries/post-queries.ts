@@ -16,6 +16,10 @@ export function createNewPost(title: string, content: string, authorId: string) 
     return Post.create({ title, content, author: authorId });
 }
 
+export function updatePostById(id: string, title: string, content: string) {
+    return Post.findByIdAndUpdate(id, { title, content }, { new: true });
+}
+
 export function deletePostById(id: string) {
     return Post.findByIdAndDelete(id);
 }
