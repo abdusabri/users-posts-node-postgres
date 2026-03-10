@@ -1,5 +1,5 @@
 import bcryptjs from 'bcryptjs';
-import { PASSWORD_SALT_ROUNDS } from '../constants-types/auth';
+import { PASSWORD_SALT_ROUNDS } from '../constants-types';
 
 export async function hashPassword(password: string) {
     return bcryptjs.hash(password, PASSWORD_SALT_ROUNDS);

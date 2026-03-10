@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { app } from '../src/app';
-import { SORT_ORDER_ASC, SORT_ORDER_DESC } from '../src/constants-types/sort-order';
+import { SORT_ORDER_ASC, SORT_ORDER_DESC } from '../src/constants-types';
 import { findPosts } from '../src/db/queries/post-queries';
 import { findUserById } from '../src/db/queries/user-queries';
 import { createAuthenticatedUser, createPersistedUser } from './helpers/auth-helper';

@@ -1,5 +1,5 @@
 import { User, IHobby } from '../models/user-model';
-import { SORT_ORDER_ASC, SortOrder } from '../../constants-types/sort-order';
+import { SORT_ORDER_ASC, type SortOrder } from '../../constants-types';
 
 export async function findUserByEmail(email: string) {
     return User.findOne({ email });

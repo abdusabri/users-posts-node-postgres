@@ -11,7 +11,7 @@ import {
     updateUserName,
     deleteUserById,
 } from '../db/queries/user-queries';
-import { isSortOrder } from '../constants-types/sort-order';
+import { isSortOrder } from '../constants-types';
 
 export async function createUser(req: Request, res: Response, next: NextFunction) {
     try {

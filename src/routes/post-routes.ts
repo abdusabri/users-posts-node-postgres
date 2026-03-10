@@ -6,7 +6,7 @@ import {
     POST_CONTENT_MIN_LENGTH,
     POST_TITLE_MAX_LENGTH,
     POST_TITLE_MIN_LENGTH,
-} from '../constants-types/field-limits';
+} from '../constants-types';
 import { createPost, deletePost, getPostById, getPosts } from '../controllers/post-controller';
 import { isValidId } from '../db/utils/id-validation';
 

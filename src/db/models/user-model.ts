@@ -4,7 +4,7 @@ import mongoose, {
     type Document,
     type Query,
 } from 'mongoose';
-import { HOBBY_FREQUENCY_MIN_PER_WEEK } from '../../constants-types/field-limits';
+import { HOBBY_FREQUENCY_MIN_PER_WEEK } from '../../constants-types';
 import type { IPost } from './post-model';
 
 export interface IHobby {

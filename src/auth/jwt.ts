@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { AUTH_TOKEN_EXPIRES_IN } from '../constants-types/auth';
+import { AUTH_TOKEN_EXPIRES_IN } from '../constants-types';
 import { env } from '../env';
 
 export function createAuthToken(userId: string) {

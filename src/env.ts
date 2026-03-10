@@ -1,6 +1,6 @@
 import { config } from 'dotenv';
 import { z } from 'zod';
-import { JWT_SECRET_MIN_LENGTH } from './constants-types/auth';
+import { JWT_SECRET_MIN_LENGTH } from './constants-types';
 
 config();
 

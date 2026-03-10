@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import { UnauthorizedError } from '../errors/api-errors';
-import { AuthenticatedRequest } from '../constants-types/auth';
+import type { AuthenticatedRequest } from '../constants-types';
 
 export function setAuthenticatedUserId(req: Request, userId: string) {
     Reflect.set(req, 'authenticatedUserId', userId);
