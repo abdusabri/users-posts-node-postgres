@@ -5,13 +5,18 @@ export async function findUserByEmail(email: string) {
     return User.findOne({ email });
 }
 
+export async function findUserByEmailWithPassword(email: string) {
+    return User.findOne({ email }).select('+passwordHash');
+}
+
 export async function createNewUser(
     name: string,
     email: string,
+    passwordHash: string,
     favoriteFoods?: string[],
     hobbies?: IHobby[],
 ) {
-    return User.create({ name, email, favoriteFoods, hobbies });
+    return User.create({ name, email, passwordHash, favoriteFoods, hobbies });
 }
 
 export async function findUsers(sortOrder?: SortOrder, search?: string) {

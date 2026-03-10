@@ -1,12 +1,18 @@
 import request from 'supertest';
 import { app } from '../src/app';
 import { SORT_ORDER_ASC, SORT_ORDER_DESC } from '../src/constants-types/sort-order';
-import { createNewUser, findUserById } from '../src/db/queries/user-queries';
+import { findPosts } from '../src/db/queries/post-queries';
+import { findUserById } from '../src/db/queries/user-queries';
+import { createAuthenticatedUser, createPersistedUser } from './helpers/auth-helper';
 
 describe('User routes', () => {
     describe('POST /users', () => {
         it('creates a user when payload is valid', async () => {
-            const payload = { name: 'Jane Doe', email: 'jane@example.com' };
+            const payload = {
+                name: 'Jane Doe',
+                email: 'jane@example.com',
+                password: 'password123',
+            };
 
             const response = await request(app).post('/users').send(payload).expect(201);
 
@@ -15,6 +21,7 @@ describe('User routes', () => {
                 email: payload.email,
             });
             expect(response.body.id).toBeDefined();
+            expect(response.body.passwordHash).toBeUndefined();
 
             const createdUser = await findUserById(response.body.id);
             expect(createdUser?.name).toBe(payload.name);
@@ -25,6 +32,7 @@ describe('User routes', () => {
             const payload = {
                 name: 'Jane Foodie',
                 email: 'jane-foodie@example.com',
+                password: 'password123',
                 favoriteFoods: ['Pizza', 'Pasta'],
                 hobbies: [
                     {
@@ -36,7 +44,12 @@ describe('User routes', () => {
 
             const response = await request(app).post('/users').send(payload).expect(201);
 
-            expect(response.body).toMatchObject(payload);
+            expect(response.body).toMatchObject({
+                name: payload.name,
+                email: payload.email,
+                favoriteFoods: payload.favoriteFoods,
+                hobbies: payload.hobbies,
+            });
 
             const createdUser = await findUserById(response.body.id);
             expect(createdUser?.favoriteFoods).toEqual(payload.favoriteFoods);
@@ -46,7 +59,7 @@ describe('User routes', () => {
         it('returns validation errors for missing name', async () => {
             const response = await request(app)
                 .post('/users')
-                .send({ email: 'missing-name@example.com' })
+                .send({ email: 'missing-name@example.com', password: 'password123' })
                 .expect(400);
 
             expect(response.body.error).toBe('Validation failed');
@@ -56,11 +69,21 @@ describe('User routes', () => {
         it('returns validation errors for missing email', async () => {
             const response = await request(app)
                 .post('/users')
-                .send({ name: 'Missing Email' })
+                .send({ name: 'Missing Email', password: 'password123' })
                 .expect(400);
 
             expect(response.body.error).toBe('Validation failed');
             expect(response.body.details[0].path).toBe('body.email');
+        });
+
+        it('returns validation errors for missing password', async () => {
+            const response = await request(app)
+                .post('/users')
+                .send({ name: 'Missing Password', email: 'missing-password@example.com' })
+                .expect(400);
+
+            expect(response.body.error).toBe('Validation failed');
+            expect(response.body.details[0].path).toBe('body.password');
         });
 
         it('returns validation errors for missing name when payload is empty', async () => {
@@ -73,7 +96,7 @@ describe('User routes', () => {
         it('rejects names shorter than 3 characters', async () => {
             const response = await request(app)
                 .post('/users')
-                .send({ name: 'Jo', email: 'short-name@example.com' })
+                .send({ name: 'Jo', email: 'short-name@example.com', password: 'password123' })
                 .expect(400);
 
             expect(response.body.error).toBe('Validation failed');
@@ -84,7 +107,7 @@ describe('User routes', () => {
             const longName = 'A'.repeat(101);
             const response = await request(app)
                 .post('/users')
-                .send({ name: longName, email: 'long-name@example.com' })
+                .send({ name: longName, email: 'long-name@example.com', password: 'password123' })
                 .expect(400);
 
             expect(response.body.error).toBe('Validation failed');
@@ -94,7 +117,7 @@ describe('User routes', () => {
         it('returns validation errors for invalid email format', async () => {
             const response = await request(app)
                 .post('/users')
-                .send({ name: 'Invalid Email', email: 'invalid' })
+                .send({ name: 'Invalid Email', email: 'invalid', password: 'password123' })
                 .expect(400);
 
             expect(response.body.error).toBe('Validation failed');
@@ -102,8 +125,12 @@ describe('User routes', () => {
         });
 
         it('rejects duplicate email addresses', async () => {
-            const payload = { name: 'Jane Doe', email: 'duplicate@example.com' };
-            await createNewUser(payload.name, payload.email);
+            const payload = {
+                name: 'Jane Doe',
+                email: 'duplicate@example.com',
+                password: 'password123',
+            };
+            await createPersistedUser({ name: payload.name, email: payload.email });
 
             const response = await request(app).post('/users').send(payload).expect(409);
 
@@ -119,8 +146,8 @@ describe('User routes', () => {
 
         it('returns persisted users', async () => {
             const [firstUser, secondUser] = await Promise.all([
-                createNewUser('Alpha', 'alpha@example.com'),
-                createNewUser('Beta', 'beta@example.com'),
+                createPersistedUser({ name: 'Alpha', email: 'alpha@example.com' }),
+                createPersistedUser({ name: 'Beta', email: 'beta@example.com' }),
             ]);
 
             const response = await request(app).get('/users').expect(200);
@@ -135,8 +162,14 @@ describe('User routes', () => {
         });
 
         it('sorts users by creation date ascending', async () => {
-            const firstUser = await createNewUser('Older', 'older@example.com');
-            const secondUser = await createNewUser('Newer', 'newer@example.com');
+            const firstUser = await createPersistedUser({
+                name: 'Older',
+                email: 'older@example.com',
+            });
+            const secondUser = await createPersistedUser({
+                name: 'Newer',
+                email: 'newer@example.com',
+            });
 
             const response = await request(app).get(`/users?created=${SORT_ORDER_ASC}`).expect(200);
 
@@ -152,8 +185,14 @@ describe('User routes', () => {
         });
 
         it('sorts users by creation date descending', async () => {
-            const firstUser = await createNewUser('Older', 'older@example.com');
-            const secondUser = await createNewUser('Newer', 'newer@example.com');
+            const firstUser = await createPersistedUser({
+                name: 'Older',
+                email: 'older@example.com',
+            });
+            const secondUser = await createPersistedUser({
+                name: 'Newer',
+                email: 'newer@example.com',
+            });
 
             const response = await request(app)
                 .get(`/users?created=${SORT_ORDER_DESC}`)
@@ -173,7 +212,7 @@ describe('User routes', () => {
 
     describe('GET /users/:id', () => {
         it('returns a user by id', async () => {
-            const user = await createNewUser('Lookup', 'lookup@example.com');
+            const user = await createPersistedUser({ name: 'Lookup', email: 'lookup@example.com' });
 
             const response = await request(app).get(`/users/${user.id}`).expect(200);
 
@@ -194,6 +233,136 @@ describe('User routes', () => {
 
             expect(response.body.error).toBe('Validation failed');
             expect(response.body.details[0].path).toBe('params.id');
+        });
+    });
+
+    describe('PATCH /users/:id', () => {
+        it('updates the authenticated user', async () => {
+            const { token, userId } = await createAuthenticatedUser({
+                name: 'Self',
+                email: 'self@example.com',
+            });
+
+            const response = await request(app)
+                .patch(`/users/${userId}`)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ name: 'Updated Self' })
+                .expect(200);
+
+            expect(response.body.name).toBe('Updated Self');
+        });
+
+        it('returns 401 when updating without authentication', async () => {
+            const user = await createPersistedUser({
+                name: 'No Auth',
+                email: 'no-auth@example.com',
+            });
+
+            const response = await request(app)
+                .patch(`/users/${user.id}`)
+                .send({ name: 'Blocked' })
+                .expect(401);
+
+            expect(response.body.error).toBe('Authentication required');
+        });
+
+        it('returns 403 when updating another user', async () => {
+            const targetUser = await createPersistedUser({
+                name: 'Target User',
+                email: 'target-user@example.com',
+            });
+            const { token } = await createAuthenticatedUser({
+                name: 'Actor User',
+                email: 'actor-user@example.com',
+            });
+
+            const response = await request(app)
+                .patch(`/users/${targetUser.id}`)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ name: 'Nope' })
+                .expect(403);
+
+            expect(response.body.error).toBe('You can only update your own account');
+        });
+    });
+
+    describe('DELETE /users/:id', () => {
+        it('deletes the authenticated user', async () => {
+            const { token, userId } = await createAuthenticatedUser({
+                name: 'Delete Me',
+                email: 'delete-me@example.com',
+            });
+
+            await request(app)
+                .delete(`/users/${userId}`)
+                .set('Authorization', `Bearer ${token}`)
+                .expect(204);
+
+            await request(app).get(`/users/${userId}`).expect(404);
+        });
+
+        it('deletes posts authored by the deleted user and keeps unrelated posts', async () => {
+            const { token: deletedUserToken, userId: deletedUserId } =
+                await createAuthenticatedUser({
+                    name: 'Cascade User',
+                    email: 'cascade-user@example.com',
+                });
+            const { token: otherUserToken, userId: otherUserId } = await createAuthenticatedUser({
+                name: 'Other User',
+                email: 'other-user@example.com',
+            });
+
+            await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${deletedUserToken}`)
+                .send({ title: 'Cascade Post', content: 'Owned by deleted user' })
+                .expect(201);
+
+            await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${otherUserToken}`)
+                .send({ title: 'Kept Post', content: 'Owned by other user' })
+                .expect(201);
+
+            await request(app)
+                .delete(`/users/${deletedUserId}`)
+                .set('Authorization', `Bearer ${deletedUserToken}`)
+                .expect(204);
+
+            const remainingPosts = await findPosts();
+
+            expect(remainingPosts).toHaveLength(1);
+            expect(remainingPosts[0].title).toBe('Kept Post');
+            expect(`${remainingPosts[0].author}`).toBe(otherUserId);
+        });
+
+        it('returns 401 when deleting without authentication', async () => {
+            const user = await createPersistedUser({
+                name: 'Delete No Auth',
+                email: 'delete-no-auth@example.com',
+            });
+
+            const response = await request(app).delete(`/users/${user.id}`).expect(401);
+
+            expect(response.body.error).toBe('Authentication required');
+        });
+
+        it('returns 403 when deleting another user', async () => {
+            const targetUser = await createPersistedUser({
+                name: 'Delete Target',
+                email: 'delete-target@example.com',
+            });
+            const { token } = await createAuthenticatedUser({
+                name: 'Delete Actor',
+                email: 'delete-actor@example.com',
+            });
+
+            const response = await request(app)
+                .delete(`/users/${targetUser.id}`)
+                .set('Authorization', `Bearer ${token}`)
+                .expect(403);
+
+            expect(response.body.error).toBe('You can only delete your own account');
         });
     });
 });

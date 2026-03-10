@@ -1,5 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
-import { ConflictError, NotFoundError } from '../errors/api-errors';
+import { toAuthenticatedRequest } from '../auth/authenticated-request';
+import { hashPassword } from '../auth/password';
+import { deletePostsByAuthorId } from '../db/queries/post-queries';
+import { ConflictError, ForbiddenError, NotFoundError } from '../errors/api-errors';
 import {
     findUserByEmail,
     createNewUser,
@@ -12,12 +15,13 @@ import { isSortOrder } from '../constants-types/sort-order';
 
 export async function createUser(req: Request, res: Response, next: NextFunction) {
     try {
-        const { name, email, favoriteFoods, hobbies } = req.body;
+        const { name, email, password, favoriteFoods, hobbies } = req.body;
         const existingUser = await findUserByEmail(email);
         if (existingUser) {
             return next(new ConflictError('Email already exists'));
         }
-        const user = await createNewUser(name, email, favoriteFoods, hobbies);
+        const passwordHash = await hashPassword(password);
+        const user = await createNewUser(name, email, passwordHash, favoriteFoods, hobbies);
         return res.status(201).json(user);
     } catch (error) {
         return next(error);
@@ -51,8 +55,14 @@ export async function getUserById(req: Request, res: Response, next: NextFunctio
 
 export async function updateUser(req: Request, res: Response, next: NextFunction) {
     try {
+        const authenticatedRequest = toAuthenticatedRequest(req);
         const { id } = req.params;
         const { name } = req.body;
+        const { authenticatedUserId } = authenticatedRequest;
+
+        if (id !== authenticatedUserId) {
+            return next(new ForbiddenError('You can only update your own account'));
+        }
 
         const user = await findUserById(id);
         if (!user) {
@@ -68,12 +78,20 @@ export async function updateUser(req: Request, res: Response, next: NextFunction
 
 export async function deleteUser(req: Request, res: Response, next: NextFunction) {
     try {
+        const authenticatedRequest = toAuthenticatedRequest(req);
         const { id } = req.params;
+        const { authenticatedUserId } = authenticatedRequest;
+
+        if (id !== authenticatedUserId) {
+            return next(new ForbiddenError('You can only delete your own account'));
+        }
+
         const user = await findUserById(id);
         if (!user) {
             return next(new NotFoundError('User not found'));
         }
 
+        await deletePostsByAuthorId(id);
         await deleteUserById(id);
         return res.status(204).send();
     } catch (error) {

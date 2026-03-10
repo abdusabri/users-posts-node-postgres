@@ -15,3 +15,11 @@ export function findPostById(id: string) {
 export function createNewPost(title: string, content: string, authorId: string) {
     return Post.create({ title, content, author: authorId });
 }
+
+export function deletePostById(id: string) {
+    return Post.findByIdAndDelete(id);
+}
+
+export function deletePostsByAuthorId(authorId: string) {
+    return Post.deleteMany({ author: authorId });
+}

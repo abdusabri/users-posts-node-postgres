@@ -1,0 +1,10 @@
+export const NAME_MIN_LENGTH = 3;
+export const USER_NAME_MAX_LENGTH = 100;
+export const FAVORITE_FOOD_MIN_LENGTH = 3;
+export const FAVORITE_FOOD_MAX_LENGTH = 50;
+export const HOBBY_NAME_MIN_LENGTH = 3;
+export const HOBBY_NAME_MAX_LENGTH = 100;
+export const HOBBY_FREQUENCY_MIN_PER_WEEK = 1;
+export const POST_TITLE_MIN_LENGTH = 3;
+export const POST_TITLE_MAX_LENGTH = 200;
+export const POST_CONTENT_MIN_LENGTH = 1;

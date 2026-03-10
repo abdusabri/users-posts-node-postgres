@@ -4,6 +4,7 @@ import mongoose, {
     type Document,
     type Query,
 } from 'mongoose';
+import { HOBBY_FREQUENCY_MIN_PER_WEEK } from '../../constants-types/field-limits';
 import type { IPost } from './post-model';
 
 export interface IHobby {
@@ -21,7 +22,7 @@ export const HobbySchema = new Schema<IHobby>(
         frequencyPerWeek: {
             type: Number,
             required: true,
-            min: 1,
+            min: HOBBY_FREQUENCY_MIN_PER_WEEK,
         },
     },
     { _id: false },
@@ -30,6 +31,7 @@ export const HobbySchema = new Schema<IHobby>(
 export interface IUser extends Document {
     name: string;
     email: string;
+    passwordHash: string;
     favoriteFoods?: string[];
     hobbies?: IHobby[];
     posts?: IPost[];
@@ -50,6 +52,11 @@ const userSchema = new Schema<IUser>(
             trim: true,
             index: true,
         },
+        passwordHash: {
+            type: String,
+            required: true,
+            select: false,
+        },
         favoriteFoods: {
             type: [String],
             required: false,
@@ -67,6 +74,7 @@ const userSchema = new Schema<IUser>(
                 ret.id = ret._id;
                 delete ret._id;
                 delete ret.__v;
+                delete ret.passwordHash;
                 return ret;
             },
         },

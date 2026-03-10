@@ -1,8 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
-import { ConflictError, NotFoundError } from '../errors/api-errors';
+import { toAuthenticatedRequest } from '../auth/authenticated-request';
+import { ConflictError, ForbiddenError, NotFoundError } from '../errors/api-errors';
 import { findUserById } from '../db/queries/user-queries';
 import {
     createNewPost,
+    deletePostById,
     findPostById,
     findPosts,
     findPostByTitle,
@@ -10,7 +12,9 @@ import {
 
 export async function createPost(req: Request, res: Response, next: NextFunction) {
     try {
-        const { title, content, authorId } = req.body;
+        const authenticatedRequest = toAuthenticatedRequest(req);
+        const { title, content } = req.body;
+        const { authenticatedUserId: authorId } = authenticatedRequest;
 
         const author = await findUserById(authorId);
         if (!author) {
@@ -48,6 +52,28 @@ export async function getPostById(req: Request, res: Response, next: NextFunctio
         }
 
         return res.status(200).json(post);
+    } catch (error) {
+        return next(error);
+    }
+}
+
+export async function deletePost(req: Request, res: Response, next: NextFunction) {
+    try {
+        const authenticatedRequest = toAuthenticatedRequest(req);
+        const { id } = req.params;
+        const { authenticatedUserId } = authenticatedRequest;
+        const post = await findPostById(id);
+
+        if (!post) {
+            return next(new NotFoundError('Post not found'));
+        }
+
+        if (`${post.author}` !== authenticatedUserId) {
+            return next(new ForbiddenError('You can only delete your own posts'));
+        }
+
+        await deletePostById(id);
+        return res.status(204).send();
     } catch (error) {
         return next(error);
     }

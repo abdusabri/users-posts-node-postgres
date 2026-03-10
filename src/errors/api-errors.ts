@@ -14,6 +14,18 @@ export class ValidationError extends APIError {
     }
 }
 
+export class UnauthorizedError extends APIError {
+    constructor(message: string = 'Authentication required') {
+        super(message, 401);
+    }
+}
+
+export class ForbiddenError extends APIError {
+    constructor(message: string = 'Forbidden') {
+        super(message, 403);
+    }
+}
+
 export class NotFoundError extends APIError {
     constructor(message: string = 'Resource not found') {
         super(message, 404);

@@ -6,16 +6,20 @@ This project contains a TypeScript/Express REST API that manages users and posts
 
 -   TypeScript Express app with Zod v4 validation
 -   MongoDB persistence via Mongoose
+-   JWT authentication for protected write routes
 -   User CRUD endpoints:
-    -   `POST /users` – create a user (with optional favorite foods and hobbies)
+    -   `POST /users` – create a user account with a password
     -   `GET /users` – list users with optional creation-date sorting and text search
     -   `GET /users/:id` – fetch a single user (includes virtual posts)
-    -   `PATCH /users/:id` – update a user's name
-    -   `DELETE /users/:id` – delete a user
+    -   `PATCH /users/:id` – update your own user name
+    -   `DELETE /users/:id` – delete your own user account
+-   Auth endpoint:
+    -   `POST /auth/login` – exchange email/password for a JWT
 -   Post CRUD endpoints:
-    -   `POST /posts` – create a post (linked to an author/user)
+    -   `POST /posts` – create a post as the authenticated user
     -   `GET /posts` – list all posts
     -   `GET /posts/:id` – fetch a single post
+    -   `DELETE /posts/:id` – delete your own post
 -   Jest test suite with in-memory MongoDB
 
 ## Prerequisites
@@ -48,6 +52,7 @@ The following variables are supported:
 
 -   `PORT`: The port the server will listen on (default: `3111`).
 -   `MONGODB_URI`: Connection string for MongoDB.
+-   `JWT_SECRET`: Secret used to sign and verify JWTs. Use at least 32 characters.
 -   `ALLOWED_ORIGINS`: A single value, or comma-separated list of allowed CORS origins. For dev, you can set it to `*`
 
 ### 3. Start Local Database
@@ -110,12 +115,18 @@ src/
     swagger.json      # OpenAPI/Swagger specification
 
     routes/
+        auth-routes.ts  # Express Router for /auth endpoints
         user-routes.ts  # Express Router for /users endpoints
         post-routes.ts  # Express Router for /posts endpoints
 
     controllers/
+        auth-controller.ts  # Route handlers for authentication
         user-controller.ts  # Route handlers for user operations
         post-controller.ts  # Route handlers for post operations
+
+    auth/
+        jwt.ts           # JWT signing and verification helpers
+        password.ts      # Password hashing and verification helpers
 
     db/
         models/
@@ -128,6 +139,7 @@ src/
             id-validation.ts  # ObjectId validation helper
 
     middleware/
+        authenticate-request.ts # Bearer token authentication middleware
         validate-request.ts # Zod-based request validation wrapper
         error-handler.ts    # Central error handling middleware
 
@@ -157,6 +169,7 @@ Key flows:
 -   Business logic in `user-controller.ts` / `post-controller.ts`
 -   Persistence in `db/queries/` backed by `db/models/`
 -   Users have a virtual `posts` relationship (auto-populated on queries)
+-   JWT-protected write routes use the authenticated user id from the bearer token
 -   Errors centralized via `error-handler.ts` and `errors/api-errors.ts`
 
 ## Testing
@@ -197,6 +210,7 @@ Request body:
 {
     "name": "Jane Doe",
     "email": "jane@example.com",
+    "password": "password123",
     "favoriteFoods": ["Pizza", "Pasta"],
     "hobbies": [
         {
@@ -211,6 +225,7 @@ Constraints (enforced via Zod and Mongoose):
 
 -   `name`: required, string, trimmed, length between 3 and 100 characters
 -   `email`: required, valid email format, lowercased, unique across users
+-   `password`: required, length between 8 and 72 characters, stored as a hash
 -   `favoriteFoods` (optional): array of strings, each trimmed, length between 3 and 50 characters
 -   `hobbies` (optional): array of objects, each with:
     -   `name`: required, string, trimmed, length between 3 and 100 characters
@@ -240,6 +255,34 @@ Responses:
 
 -   `400 Bad Request` with validation details when payload is invalid
 -   `409 Conflict` when the email already exists
+
+### `POST /auth/login`
+
+Authenticate a user and return a bearer token.
+
+Request body:
+
+```json
+{
+    "email": "jane@example.com",
+    "password": "password123"
+}
+```
+
+Responses:
+
+-   `200 OK` with a JSON body containing a `token`
+-   `400 Bad Request` when validation fails
+-   `401 Unauthorized` when the credentials are invalid
+
+### Protected write routes
+
+The following routes require an `Authorization: Bearer <token>` header:
+
+-   `PATCH /users/:id`
+-   `DELETE /users/:id`
+-   `POST /posts`
+-   `DELETE /posts/:id`
 
 ### `GET /users`
 
@@ -280,7 +323,7 @@ Responses:
 
 ### `PATCH /users/:id`
 
-Update a user's name.
+Update your own user's name.
 
 Path parameters:
 
@@ -302,11 +345,13 @@ Responses:
 
 -   `200 OK` with the updated user JSON
 -   `400 Bad Request` when `id` is not a valid ObjectId or validation fails
+-   `401 Unauthorized` when the bearer token is missing or invalid
+-   `403 Forbidden` when the authenticated user does not own the target account
 -   `404 Not Found` when no user exists for the given `id`
 
 ### `DELETE /users/:id`
 
-Delete a user.
+Delete your own user account.
 
 Path parameters:
 
@@ -316,19 +361,21 @@ Responses:
 
 -   `204 No Content` on successful deletion
 -   `400 Bad Request` when `id` is not a valid ObjectId
+-   `401 Unauthorized` when the bearer token is missing or invalid
+-   `403 Forbidden` when the authenticated user does not own the target account
 -   `404 Not Found` when no user exists for the given `id`
+-   Deleting a user also deletes all posts authored by that user
 
 ### `POST /posts`
 
-Create a new post.
+Create a new post as the authenticated user.
 
 Request body:
 
 ```json
 {
     "title": "My First Post",
-    "content": "This is the content of the post.",
-    "authorId": "<mongo-object-id>"
+    "content": "This is the content of the post."
 }
 ```
 
@@ -336,7 +383,7 @@ Constraints (enforced via Zod and Mongoose):
 
 -   `title`: required, string, trimmed, length between 3 and 200 characters, unique across posts
 -   `content`: required, string, minimum 1 character
--   `authorId`: required, valid MongoDB ObjectId referencing an existing user
+-   The `author` is derived from the JWT, not the request body
 
 Responses:
 
@@ -354,6 +401,7 @@ Responses:
     ```
 
 -   `400 Bad Request` with validation details when payload is invalid
+-   `401 Unauthorized` when the bearer token is missing or invalid
 -   `404 Not Found` when the referenced author does not exist
 -   `409 Conflict` when a post with the same title already exists
 
@@ -377,6 +425,22 @@ Responses:
 
 -   `200 OK` with post JSON when found
 -   `400 Bad Request` when `id` is not a valid ObjectId
+-   `404 Not Found` when no post exists for the given `id`
+
+### `DELETE /posts/:id`
+
+Delete your own post.
+
+Path parameters:
+
+-   `id`: MongoDB ObjectId
+
+Responses:
+
+-   `204 No Content` on successful deletion
+-   `400 Bad Request` when `id` is not a valid ObjectId
+-   `401 Unauthorized` when the bearer token is missing or invalid
+-   `403 Forbidden` when the authenticated user does not own the post
 -   `404 Not Found` when no post exists for the given `id`
 
 ---

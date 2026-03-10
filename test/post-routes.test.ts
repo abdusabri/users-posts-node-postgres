@@ -1,19 +1,31 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
 import { app } from '../src/app';
-import { createNewUser, findUserById } from '../src/db/queries/user-queries';
+import { findPostById } from '../src/db/queries/post-queries';
+import { findUserById } from '../src/db/queries/user-queries';
+import { createAuthenticatedUser, createPersistedUser } from './helpers/auth-helper';
 
 describe('Post routes', () => {
     describe('POST /posts', () => {
         it('creates a post when payload is valid', async () => {
-            const author = await createNewUser('Poster', 'poster@example.com');
+            const author = await createPersistedUser({
+                name: 'Poster',
+                email: 'poster@example.com',
+            });
+            const loginResponse = await request(app)
+                .post('/auth/login')
+                .send({ email: 'poster@example.com', password: 'password123' })
+                .expect(200);
             const payload = {
                 title: 'First Post',
                 content: 'This is the first post',
-                authorId: author.id,
             };
 
-            const response = await request(app).post('/posts').send(payload).expect(201);
+            const response = await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${loginResponse.body.token}`)
+                .send(payload)
+                .expect(201);
 
             expect(response.body).toMatchObject({
                 title: payload.title,
@@ -26,12 +38,26 @@ describe('Post routes', () => {
             expect(updatedAuthor?.posts?.[0].title).toBe(payload.title);
         });
 
+        it('returns 401 when creating a post without authentication', async () => {
+            const response = await request(app)
+                .post('/posts')
+                .send({ title: 'Blocked Post', content: 'Missing token' })
+                .expect(401);
+
+            expect(response.body.error).toBe('Authentication required');
+        });
+
         it('returns validation errors for missing title', async () => {
-            const author = await createNewUser('Poster', 'missing-title@example.com');
+            await createPersistedUser({ name: 'Poster', email: 'missing-title@example.com' });
+            const loginResponse = await request(app)
+                .post('/auth/login')
+                .send({ email: 'missing-title@example.com', password: 'password123' })
+                .expect(200);
 
             const response = await request(app)
                 .post('/posts')
-                .send({ content: 'No title', authorId: author.id })
+                .set('Authorization', `Bearer ${loginResponse.body.token}`)
+                .send({ content: 'No title' })
                 .expect(400);
 
             expect(response.body.error).toBe('Validation failed');
@@ -39,49 +65,97 @@ describe('Post routes', () => {
         });
 
         it('returns validation errors for missing content', async () => {
-            const author = await createNewUser('Poster', 'missing-content@example.com');
+            await createPersistedUser({ name: 'Poster', email: 'missing-content@example.com' });
+            const loginResponse = await request(app)
+                .post('/auth/login')
+                .send({ email: 'missing-content@example.com', password: 'password123' })
+                .expect(200);
 
             const response = await request(app)
                 .post('/posts')
-                .send({ title: 'No Content', authorId: author.id })
+                .set('Authorization', `Bearer ${loginResponse.body.token}`)
+                .send({ title: 'No Content' })
                 .expect(400);
 
             expect(response.body.error).toBe('Validation failed');
             expect(response.body.details[0].path).toBe('body.content');
         });
 
-        it('rejects invalid author ids', async () => {
+        it('ignores any client-provided author id and uses the authenticated user', async () => {
+            const author = await createPersistedUser({
+                name: 'Poster',
+                email: 'author-id@example.com',
+            });
+            const loginResponse = await request(app)
+                .post('/auth/login')
+                .send({ email: 'author-id@example.com', password: 'password123' })
+                .expect(200);
+
             const response = await request(app)
                 .post('/posts')
+                .set('Authorization', `Bearer ${loginResponse.body.token}`)
                 .send({ title: 'Bad Author', content: 'Invalid ID', authorId: 'not-an-id' })
-                .expect(400);
+                .expect(201);
 
-            expect(response.body.error).toBe('Validation failed');
-            expect(response.body.details[0].path).toBe('body.authorId');
+            expect(response.body.author).toBe(author.id);
         });
 
         it('returns 404 when author does not exist', async () => {
-            const missingAuthor = new mongoose.Types.ObjectId().toHexString();
+            await request(app)
+                .post('/users')
+                .send({
+                    name: 'Ghost Poster',
+                    email: 'ghost-poster@example.com',
+                    password: 'password123',
+                })
+                .expect(201);
+
+            const loginResponse = await request(app)
+                .post('/auth/login')
+                .send({ email: 'ghost-poster@example.com', password: 'password123' })
+                .expect(200);
+
+            const usersResponse = await request(app).get('/users').expect(200);
+            const ghostUser = usersResponse.body.find(
+                (user: { email: string; id: string }) => user.email === 'ghost-poster@example.com',
+            );
+
+            await request(app)
+                .delete(`/users/${ghostUser.id}`)
+                .set('Authorization', `Bearer ${loginResponse.body.token}`)
+                .expect(204);
 
             const response = await request(app)
                 .post('/posts')
-                .send({ title: 'Missing Author', content: 'No user', authorId: missingAuthor })
+                .set('Authorization', `Bearer ${loginResponse.body.token}`)
+                .send({ title: 'Missing Author', content: 'No user' })
                 .expect(404);
 
             expect(response.body.error).toBe('Author not found');
         });
 
         it('rejects duplicate post titles', async () => {
-            const author = await createNewUser('Poster', 'duplicate-title@example.com');
+            await createPersistedUser({ name: 'Poster', email: 'duplicate-title@example.com' });
+            const loginResponse = await request(app)
+                .post('/auth/login')
+                .send({ email: 'duplicate-title@example.com', password: 'password123' })
+                .expect(200);
             const payload = {
                 title: 'Unique Title',
                 content: 'Duplicate attempt',
-                authorId: author.id,
             };
 
-            await request(app).post('/posts').send(payload).expect(201);
+            await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${loginResponse.body.token}`)
+                .send(payload)
+                .expect(201);
 
-            const response = await request(app).post('/posts').send(payload).expect(409);
+            const response = await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${loginResponse.body.token}`)
+                .send(payload)
+                .expect(409);
 
             expect(response.body.error).toBe('Post title already exists');
         });
@@ -95,24 +169,32 @@ describe('Post routes', () => {
         });
 
         it('returns persisted posts', async () => {
-            const firstAuthor = await createNewUser('Poster One', 'poster-one@example.com');
-            const secondAuthor = await createNewUser('Poster Two', 'poster-two@example.com');
+            await createPersistedUser({ name: 'Poster One', email: 'poster-one@example.com' });
+            await createPersistedUser({ name: 'Poster Two', email: 'poster-two@example.com' });
+            const firstLogin = await request(app)
+                .post('/auth/login')
+                .send({ email: 'poster-one@example.com', password: 'password123' })
+                .expect(200);
+            const secondLogin = await request(app)
+                .post('/auth/login')
+                .send({ email: 'poster-two@example.com', password: 'password123' })
+                .expect(200);
 
             await request(app)
                 .post('/posts')
+                .set('Authorization', `Bearer ${firstLogin.body.token}`)
                 .send({
                     title: 'First Persisted Post',
                     content: 'First content',
-                    authorId: firstAuthor.id,
                 })
                 .expect(201);
 
             await request(app)
                 .post('/posts')
+                .set('Authorization', `Bearer ${secondLogin.body.token}`)
                 .send({
                     title: 'Second Persisted Post',
                     content: 'Second content',
-                    authorId: secondAuthor.id,
                 })
                 .expect(201);
 
@@ -128,13 +210,20 @@ describe('Post routes', () => {
 
     describe('GET /posts/:id', () => {
         it('returns a post by id', async () => {
-            const author = await createNewUser('Lookup Poster', 'lookup-poster@example.com');
+            await createPersistedUser({
+                name: 'Lookup Poster',
+                email: 'lookup-poster@example.com',
+            });
+            const loginResponse = await request(app)
+                .post('/auth/login')
+                .send({ email: 'lookup-poster@example.com', password: 'password123' })
+                .expect(200);
             const createResponse = await request(app)
                 .post('/posts')
+                .set('Authorization', `Bearer ${loginResponse.body.token}`)
                 .send({
                     title: 'Lookup Post',
                     content: 'Lookup content',
-                    authorId: author.id,
                 })
                 .expect(201);
 
@@ -144,7 +233,7 @@ describe('Post routes', () => {
                 id: createResponse.body.id,
                 title: 'Lookup Post',
                 content: 'Lookup content',
-                author: author.id,
+                author: createResponse.body.author,
             });
         });
 
@@ -161,6 +250,76 @@ describe('Post routes', () => {
 
             expect(response.body.error).toBe('Validation failed');
             expect(response.body.details[0].path).toBe('params.id');
+        });
+    });
+
+    describe('DELETE /posts/:id', () => {
+        it('deletes a post when requested by its author', async () => {
+            const { token } = await createAuthenticatedUser({
+                name: 'Delete Poster',
+                email: 'delete-poster@example.com',
+            });
+
+            const createResponse = await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ title: 'Delete Post', content: 'Delete content' })
+                .expect(201);
+
+            await request(app)
+                .delete(`/posts/${createResponse.body.id}`)
+                .set('Authorization', `Bearer ${token}`)
+                .expect(204);
+
+            const deletedPost = await findPostById(createResponse.body.id);
+            expect(deletedPost).toBeNull();
+        });
+
+        it('returns 401 when deleting a post without authentication', async () => {
+            const owner = await createPersistedUser({
+                name: 'Delete Missing Auth',
+                email: 'delete-missing-auth@example.com',
+            });
+            const loginResponse = await request(app)
+                .post('/auth/login')
+                .send({ email: 'delete-missing-auth@example.com', password: 'password123' })
+                .expect(200);
+            const createResponse = await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${loginResponse.body.token}`)
+                .send({ title: 'Protected Delete', content: 'Delete me later' })
+                .expect(201);
+
+            const response = await request(app)
+                .delete(`/posts/${createResponse.body.id}`)
+                .expect(401);
+
+            expect(response.body.error).toBe('Authentication required');
+            expect(owner.id).toBeDefined();
+        });
+
+        it("returns 403 when deleting another user's post", async () => {
+            const { token: ownerToken } = await createAuthenticatedUser({
+                name: 'Owner Poster',
+                email: 'owner-poster@example.com',
+            });
+            const { token: actorToken } = await createAuthenticatedUser({
+                name: 'Other Poster',
+                email: 'other-poster@example.com',
+            });
+
+            const createResponse = await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${ownerToken}`)
+                .send({ title: 'Owned Post', content: 'Not yours' })
+                .expect(201);
+
+            const response = await request(app)
+                .delete(`/posts/${createResponse.body.id}`)
+                .set('Authorization', `Bearer ${actorToken}`)
+                .expect(403);
+
+            expect(response.body.error).toBe('You can only delete your own posts');
         });
     });
 });

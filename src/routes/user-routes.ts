@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { validateRequest } from '../middleware/validate-request';
+import { authenticateRequest } from '../middleware/authenticate-request';
 import {
     createUser,
     getUsers,
@@ -8,37 +9,59 @@ import {
     updateUser,
     deleteUser,
 } from '../controllers/user-controller';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../constants-types/auth';
+import {
+    FAVORITE_FOOD_MAX_LENGTH,
+    FAVORITE_FOOD_MIN_LENGTH,
+    HOBBY_FREQUENCY_MIN_PER_WEEK,
+    HOBBY_NAME_MAX_LENGTH,
+    HOBBY_NAME_MIN_LENGTH,
+    NAME_MIN_LENGTH,
+    USER_NAME_MAX_LENGTH,
+} from '../constants-types/field-limits';
 import { SORT_ORDER_ASC, SORT_ORDER_DESC } from '../constants-types/sort-order';
 import { isValidId } from '../db/utils/id-validation';
 
 const nameSchema = z
     .string('Name is required')
-    .min(3, 'Name is too short')
-    .max(100, 'Name is too long')
+    .min(NAME_MIN_LENGTH, 'Name is too short')
+    .max(USER_NAME_MAX_LENGTH, 'Name is too long')
     .trim();
 
 const favoriteFoodSchema = z
     .string('Favorite food cannot be empty')
-    .min(3, 'Favorite food must be at least 3 characters')
-    .max(50, 'Favorite food is too long')
+    .min(
+        FAVORITE_FOOD_MIN_LENGTH,
+        `Favorite food must be at least ${FAVORITE_FOOD_MIN_LENGTH} characters`,
+    )
+    .max(FAVORITE_FOOD_MAX_LENGTH, 'Favorite food is too long')
     .trim();
+
+const passwordSchema = z
+    .string('Password is required')
+    .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
+    .max(PASSWORD_MAX_LENGTH, 'Password is too long');
 
 const hobbySchema = z.object({
     name: z
         .string('Hobby name is required')
-        .min(3, 'Hobby name is too short')
-        .max(100, 'Hobby name is too long')
+        .min(HOBBY_NAME_MIN_LENGTH, 'Hobby name is too short')
+        .max(HOBBY_NAME_MAX_LENGTH, 'Hobby name is too long')
         .trim(),
     frequencyPerWeek: z
         .number('Frequency per week must be a number')
         .int('Frequency per week must be an integer')
-        .min(1, 'Frequency per week must be at least 1'),
+        .min(
+            HOBBY_FREQUENCY_MIN_PER_WEEK,
+            `Frequency per week must be at least ${HOBBY_FREQUENCY_MIN_PER_WEEK}`,
+        ),
 });
 
 const createUserSchema = z.object({
     body: z.object({
         name: nameSchema,
         email: z.email('Valid email is required').toLowerCase().trim(),
+        password: passwordSchema,
         favoriteFoods: z.array(favoriteFoodSchema).optional(),
         hobbies: z.array(hobbySchema).optional(),
     }),
@@ -79,6 +102,8 @@ userRouter.post('/', validateRequest(createUserSchema), createUser);
 userRouter.get('/', validateRequest(getUsersSchema), getUsers);
 
 userRouter.get('/:id', validateRequest(getUserByIdSchema), getUserById);
+
+userRouter.use(authenticateRequest);
 
 userRouter.patch('/:id', validateRequest(patchUserSchema), updateUser);
 

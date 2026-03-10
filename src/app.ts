@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
 import swaggerDocument from './swagger.json';
+import { authRouter } from './routes/auth-routes';
 import { userRouter } from './routes/user-routes';
 import { postRouter } from './routes/post-routes';
 import { errorHandler } from './middleware/error-handler';
@@ -18,6 +19,8 @@ app.use(
     }),
 );
 app.use(express.json());
+
+app.use('/auth', authRouter);
 
 app.use('/users', userRouter);
 

@@ -32,10 +32,20 @@
                 "description": "Post ID"
             }
         },
+        "securitySchemes": {
+            "BearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            }
+        },
         "schemas": {
             "Hobby": {
                 "type": "object",
-                "required": ["name", "frequencyPerWeek"],
+                "required": [
+                    "name",
+                    "frequencyPerWeek"
+                ],
                 "properties": {
                     "name": {
                         "type": "string",
@@ -85,7 +95,10 @@
             },
             "CreatePostRequest": {
                 "type": "object",
-                "required": ["title", "content", "authorId"],
+                "required": [
+                    "title",
+                    "content"
+                ],
                 "properties": {
                     "title": {
                         "type": "string",
@@ -95,10 +108,6 @@
                     "content": {
                         "type": "string",
                         "minLength": 1
-                    },
-                    "authorId": {
-                        "type": "string",
-                        "description": "User ID of the post author"
                     }
                 }
             },
@@ -153,7 +162,11 @@
             },
             "CreateUserRequest": {
                 "type": "object",
-                "required": ["name", "email"],
+                "required": [
+                    "name",
+                    "email",
+                    "password"
+                ],
                 "properties": {
                     "name": {
                         "type": "string",
@@ -163,6 +176,11 @@
                     "email": {
                         "type": "string",
                         "format": "email"
+                    },
+                    "password": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 72
                     },
                     "favoriteFoods": {
                         "type": "array",
@@ -182,7 +200,9 @@
             },
             "UpdateUserRequest": {
                 "type": "object",
-                "required": ["name"],
+                "required": [
+                    "name"
+                ],
                 "properties": {
                     "name": {
                         "type": "string",
@@ -190,21 +210,88 @@
                         "maxLength": 100
                     }
                 }
+            },
+            "LoginRequest": {
+                "type": "object",
+                "required": [
+                    "email",
+                    "password"
+                ],
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "password": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 72
+                    }
+                }
+            },
+            "AuthTokenResponse": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    }
+                }
             }
         }
     },
     "paths": {
+        "/auth/login": {
+            "post": {
+                "summary": "Authenticate a user",
+                "tags": [
+                    "Auth"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Authentication succeeded",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AuthTokenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation error"
+                    },
+                    "401": {
+                        "description": "Invalid credentials"
+                    }
+                }
+            }
+        },
         "/users": {
             "get": {
                 "summary": "Get all users",
-                "tags": ["Users"],
+                "tags": [
+                    "Users"
+                ],
                 "parameters": [
                     {
                         "in": "query",
                         "name": "created",
                         "schema": {
                             "type": "string",
-                            "enum": ["asc", "desc"]
+                            "enum": [
+                                "asc",
+                                "desc"
+                            ]
                         },
                         "description": "Sort by creation date"
                     },
@@ -232,7 +319,9 @@
             },
             "post": {
                 "summary": "Create a new user",
-                "tags": ["Users"],
+                "tags": [
+                    "Users"
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -266,7 +355,9 @@
         "/posts": {
             "get": {
                 "summary": "Get all posts",
-                "tags": ["Posts"],
+                "tags": [
+                    "Posts"
+                ],
                 "responses": {
                     "200": {
                         "description": "List of posts",
@@ -282,7 +373,14 @@
             },
             "post": {
                 "summary": "Create a new post",
-                "tags": ["Posts"],
+                "tags": [
+                    "Posts"
+                ],
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -307,6 +405,9 @@
                     "400": {
                         "description": "Validation error"
                     },
+                    "401": {
+                        "description": "Authentication required"
+                    },
                     "404": {
                         "description": "Author not found"
                     },
@@ -319,7 +420,9 @@
         "/posts/{id}": {
             "get": {
                 "summary": "Get post by ID",
-                "tags": ["Posts"],
+                "tags": [
+                    "Posts"
+                ],
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/PostId"
@@ -343,12 +446,47 @@
                         "description": "Post not found"
                     }
                 }
+            },
+            "delete": {
+                "summary": "Delete a post",
+                "tags": [
+                    "Posts"
+                ],
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PostId"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Post deleted"
+                    },
+                    "400": {
+                        "description": "Invalid ID format"
+                    },
+                    "401": {
+                        "description": "Authentication required"
+                    },
+                    "403": {
+                        "description": "Cannot delete another user's post"
+                    },
+                    "404": {
+                        "description": "Post not found"
+                    }
+                }
             }
         },
         "/users/{id}": {
             "get": {
                 "summary": "Get user by ID",
-                "tags": ["Users"],
+                "tags": [
+                    "Users"
+                ],
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/UserId"
@@ -375,7 +513,14 @@
             },
             "patch": {
                 "summary": "Update user name",
-                "tags": ["Users"],
+                "tags": [
+                    "Users"
+                ],
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/UserId"
@@ -405,6 +550,12 @@
                     "400": {
                         "description": "Validation error"
                     },
+                    "401": {
+                        "description": "Authentication required"
+                    },
+                    "403": {
+                        "description": "Cannot update another user"
+                    },
                     "404": {
                         "description": "User not found"
                     }
@@ -412,7 +563,14 @@
             },
             "delete": {
                 "summary": "Delete user",
-                "tags": ["Users"],
+                "tags": [
+                    "Users"
+                ],
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/UserId"
@@ -424,6 +582,12 @@
                     },
                     "400": {
                         "description": "Invalid ID format"
+                    },
+                    "401": {
+                        "description": "Authentication required"
+                    },
+                    "403": {
+                        "description": "Cannot delete another user"
                     },
                     "404": {
                         "description": "User not found"
