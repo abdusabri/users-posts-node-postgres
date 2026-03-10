@@ -35,10 +35,7 @@
         "schemas": {
             "Hobby": {
                 "type": "object",
-                "required": [
-                    "name",
-                    "frequencyPerWeek"
-                ],
+                "required": ["name", "frequencyPerWeek"],
                 "properties": {
                     "name": {
                         "type": "string",
@@ -88,11 +85,7 @@
             },
             "CreatePostRequest": {
                 "type": "object",
-                "required": [
-                    "title",
-                    "content",
-                    "authorId"
-                ],
+                "required": ["title", "content", "authorId"],
                 "properties": {
                     "title": {
                         "type": "string",
@@ -160,10 +153,7 @@
             },
             "CreateUserRequest": {
                 "type": "object",
-                "required": [
-                    "name",
-                    "email"
-                ],
+                "required": ["name", "email"],
                 "properties": {
                     "name": {
                         "type": "string",
@@ -192,9 +182,7 @@
             },
             "UpdateUserRequest": {
                 "type": "object",
-                "required": [
-                    "name"
-                ],
+                "required": ["name"],
                 "properties": {
                     "name": {
                         "type": "string",
@@ -209,19 +197,14 @@
         "/users": {
             "get": {
                 "summary": "Get all users",
-                "tags": [
-                    "Users"
-                ],
+                "tags": ["Users"],
                 "parameters": [
                     {
                         "in": "query",
                         "name": "created",
                         "schema": {
                             "type": "string",
-                            "enum": [
-                                "asc",
-                                "desc"
-                            ]
+                            "enum": ["asc", "desc"]
                         },
                         "description": "Sort by creation date"
                     },
@@ -249,9 +232,7 @@
             },
             "post": {
                 "summary": "Create a new user",
-                "tags": [
-                    "Users"
-                ],
+                "tags": ["Users"],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -285,9 +266,7 @@
         "/posts": {
             "get": {
                 "summary": "Get all posts",
-                "tags": [
-                    "Posts"
-                ],
+                "tags": ["Posts"],
                 "responses": {
                     "200": {
                         "description": "List of posts",
@@ -303,9 +282,7 @@
             },
             "post": {
                 "summary": "Create a new post",
-                "tags": [
-                    "Posts"
-                ],
+                "tags": ["Posts"],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -342,9 +319,7 @@
         "/posts/{id}": {
             "get": {
                 "summary": "Get post by ID",
-                "tags": [
-                    "Posts"
-                ],
+                "tags": ["Posts"],
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/PostId"
@@ -373,9 +348,7 @@
         "/users/{id}": {
             "get": {
                 "summary": "Get user by ID",
-                "tags": [
-                    "Users"
-                ],
+                "tags": ["Users"],
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/UserId"
@@ -402,9 +375,7 @@
             },
             "patch": {
                 "summary": "Update user name",
-                "tags": [
-                    "Users"
-                ],
+                "tags": ["Users"],
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/UserId"
@@ -441,9 +412,7 @@
             },
             "delete": {
                 "summary": "Delete user",
-                "tags": [
-                    "Users"
-                ],
+                "tags": ["Users"],
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/UserId"

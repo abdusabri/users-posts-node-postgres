@@ -1,22 +1,28 @@
-# Abdu's Backend Engineer Work Sample
+# Users & Posts REST API – TypeScript, Express, MongoDB
 
-This project contains a small TypeScript/Express API that manages users in MongoDB.
+This project contains a TypeScript/Express REST API that manages users and posts in MongoDB.
 
 ## Overview
 
-- TypeScript Express app with Zod-based validation
-- MongoDB persistence via Mongoose
-- User CRUD endpoints:
-  - `POST /users` – create a user
-  - `GET /users` – list users with optional creation-date sorting
-  - `GET /users/:id` – fetch a single user (bonus)
-- Jest test suite with in-memory MongoDB
+-   TypeScript Express app with Zod v4 validation
+-   MongoDB persistence via Mongoose
+-   User CRUD endpoints:
+    -   `POST /users` – create a user (with optional favorite foods and hobbies)
+    -   `GET /users` – list users with optional creation-date sorting and text search
+    -   `GET /users/:id` – fetch a single user (includes virtual posts)
+    -   `PATCH /users/:id` – update a user's name
+    -   `DELETE /users/:id` – delete a user
+-   Post CRUD endpoints:
+    -   `POST /posts` – create a post (linked to an author/user)
+    -   `GET /posts` – list all posts
+    -   `GET /posts/:id` – fetch a single post
+-   Jest test suite with in-memory MongoDB
 
 ## Prerequisites
 
-- Node.js: `18.20.8` (see `package.json` engines) - (Recommended to use `nvm` and `.nvmrc`)
-- npm: `10.8.2` (see `package.json` engines)
-- Docker (optional, for local MongoDB via helper script)
+-   Node.js: `24.14.0` (see `package.json` engines) - (Recommended to use `nvm` and `.nvmrc`)
+-   npm: `11.9.0` (see `package.json` engines)
+-   Docker (optional, for local MongoDB via helper script)
 
 ## Quick Start
 
@@ -40,9 +46,9 @@ cp .env.example .env
 
 The following variables are supported:
 
-- `PORT`: The port the server will listen on (default: `3111`).
-- `MONGODB_URI`: Connection string for MongoDB.
-- `ALLOWED_ORIGINS`: A single value, or comma-separated list of allowed CORS origins. For dev, you can set it to `*`
+-   `PORT`: The port the server will listen on (default: `3111`).
+-   `MONGODB_URI`: Connection string for MongoDB.
+-   `ALLOWED_ORIGINS`: A single value, or comma-separated list of allowed CORS origins. For dev, you can set it to `*`
 
 ### 3. Start Local Database
 
@@ -101,18 +107,23 @@ src/
     index.ts          # Process entrypoint, connects to MongoDB and starts HTTP server
     app.ts            # Express app setup, middleware, routes
     env.ts            # Environment variable loading and Zod validation
+    swagger.json      # OpenAPI/Swagger specification
 
     routes/
         user-routes.ts  # Express Router for /users endpoints
+        post-routes.ts  # Express Router for /posts endpoints
 
     controllers/
         user-controller.ts  # Route handlers for user operations
+        post-controller.ts  # Route handlers for post operations
 
     db/
         models/
-            user-model.ts     # Mongoose User schema and model
+            user-model.ts     # Mongoose User schema and model (with hobbies, favoriteFoods, virtual posts)
+            post-model.ts     # Mongoose Post schema and model
         queries/
-            user-queries.ts   # Query helpers used by controllers
+            user-queries.ts   # Query helpers for user operations
+            post-queries.ts   # Query helpers for post operations
         utils/
             id-validation.ts  # ObjectId validation helper
 
@@ -127,9 +138,10 @@ src/
         sort-order.ts       # Sort order constants and type guard
 
 test/
-    setup/                # Jest global setup/teardown and per-test setup
-    user-routes.test.ts   # Integration tests for /users endpoints
-    index.test.ts         # Catch-all 404 test
+    setup/                  # Jest global setup/teardown and per-test setup
+    user-routes.test.ts     # Integration tests for /users endpoints
+    post-routes.test.ts     # Integration tests for /posts endpoints
+    index.test.ts           # Catch-all 404 test
 
 docker/
     mongodb.env.example   # Example Docker MongoDB env vars
@@ -140,11 +152,12 @@ scripts/
 
 Key flows:
 
-- HTTP request → `src/app.ts` → `src/routes/user-routes.ts`
-- Request validation with Zod via `validate-request`
-- Business logic in `user-controller.ts`
-- Persistence in `db/queries/user-queries.ts` backed by `db/models/user-model.ts`
-- Errors centralized via `error-handler.ts` and `errors/api-errors.ts`
+-   HTTP request → `src/app.ts` → `src/routes/user-routes.ts` or `src/routes/post-routes.ts`
+-   Request validation with Zod via `validate-request`
+-   Business logic in `user-controller.ts` / `post-controller.ts`
+-   Persistence in `db/queries/` backed by `db/models/`
+-   Users have a virtual `posts` relationship (auto-populated on queries)
+-   Errors centralized via `error-handler.ts` and `errors/api-errors.ts`
 
 ## Testing
 
@@ -160,19 +173,19 @@ Tests are located in the `test/` directory.
 
 ## Tech Stack
 
-- **Runtime**: Node.js
-- **Language**: TypeScript
-- **Framework**: Express.js
-- **Database**: MongoDB (with Mongoose)
-- **Validation**: Zod
-- **Testing**: Jest, Supertest
-- **Tooling**: ESLint, Prettier, Nodemon
+-   **Runtime**: Node.js
+-   **Language**: TypeScript
+-   **Framework**: Express.js
+-   **Database**: MongoDB (with Mongoose)
+-   **Validation**: Zod
+-   **Testing**: Jest, Supertest
+-   **Tooling**: ESLint, Prettier, Nodemon
 
 ## API Overview
 
 Base URL (local):
 
-- `http://localhost:<PORT>` (default `http://localhost:3111`)
+-   `http://localhost:<PORT>` (default `http://localhost:3111`)
 
 ### `POST /users`
 
@@ -183,51 +196,73 @@ Request body:
 ```json
 {
     "name": "Jane Doe",
-    "email": "jane@example.com"
+    "email": "jane@example.com",
+    "favoriteFoods": ["Pizza", "Pasta"],
+    "hobbies": [
+        {
+            "name": "Running",
+            "frequencyPerWeek": 4
+        }
+    ]
 }
 ```
 
 Constraints (enforced via Zod and Mongoose):
 
-- `name`: required, string, trimmed, length between 3 and 100 characters
-- `email`: required, valid email format, lowercased, unique across users
+-   `name`: required, string, trimmed, length between 3 and 100 characters
+-   `email`: required, valid email format, lowercased, unique across users
+-   `favoriteFoods` (optional): array of strings, each trimmed, length between 3 and 50 characters
+-   `hobbies` (optional): array of objects, each with:
+    -   `name`: required, string, trimmed, length between 3 and 100 characters
+    -   `frequencyPerWeek`: required, positive integer (minimum 1)
 
 Responses:
 
-- `201 Created` with JSON body containing the created user:
+-   `201 Created` with JSON body containing the created user:
 
     ```json
     {
         "id": "<mongo-object-id>",
         "name": "Jane Doe",
         "email": "jane@example.com",
+        "favoriteFoods": ["Pizza", "Pasta"],
+        "hobbies": [
+            {
+                "name": "Running",
+                "frequencyPerWeek": 4
+            }
+        ],
+        "posts": [],
         "createdAt": "2025-01-01T00:00:00.000Z",
         "updatedAt": "2025-01-01T00:00:00.000Z"
     }
     ```
 
-- `400 Bad Request` with validation details when payload is invalid
-- `409 Conflict` when the email already exists
+-   `400 Bad Request` with validation details when payload is invalid
+-   `409 Conflict` when the email already exists
 
 ### `GET /users`
 
-List users, optionally sorted by creation date.
+List users, optionally sorted by creation date and/or filtered by text search.
 
 Query parameters:
 
-- `created` (optional):
-  - `'asc'` – sort by `createdAt` ascending (oldest first)
-  - `'desc'` – sort by `createdAt` descending (newest first)
+-   `created` (optional):
+    -   `'asc'` – sort by `createdAt` ascending (oldest first)
+    -   `'desc'` – sort by `createdAt` descending (newest first)
+-   `search` (optional): text search across `name` and `email` fields (case-insensitive)
 
 Examples:
 
-- `GET /users` – unsorted list (default MongoDB behavior)
-- `GET /users?created=asc` – ascending creation date
-- `GET /users?created=desc` – descending creation date
+-   `GET /users` – unsorted list (default MongoDB behavior)
+-   `GET /users?created=asc` – ascending creation date
+-   `GET /users?created=desc` – descending creation date
+-   `GET /users?search=jane` – search users by name or email
+-   `GET /users?created=asc&search=jane` – combined sort and search
 
 Responses:
 
-- `200 OK` with JSON array of users (may be empty)
+-   `200 OK` with JSON array of users (may be empty). Each user includes their virtual `posts` array.
 
 ### `GET /users/:id`
 
@@ -235,19 +270,120 @@ Fetch a single user by id.
 
 Path parameters:
 
-- `id`: MongoDB ObjectId
+-   `id`: MongoDB ObjectId
 
 Responses:
 
-- `200 OK` with user JSON when found
-- `400 Bad Request` when `id` is not a valid ObjectId
-- `404 Not Found` when no user exists for the given `id`
+-   `200 OK` with user JSON when found
+-   `400 Bad Request` when `id` is not a valid ObjectId
+-   `404 Not Found` when no user exists for the given `id`
+
+### `PATCH /users/:id`
+
+Update a user's name.
+
+Path parameters:
+
+-   `id`: MongoDB ObjectId
+
+Request body:
+
+```json
+{
+    "name": "Updated Name"
+}
+```
+
+Constraints:
+
+-   `name`: required, string, trimmed, length between 3 and 100 characters
+
+Responses:
+
+-   `200 OK` with the updated user JSON
+-   `400 Bad Request` when `id` is not a valid ObjectId or validation fails
+-   `404 Not Found` when no user exists for the given `id`
+
+### `DELETE /users/:id`
+
+Delete a user.
+
+Path parameters:
+
+-   `id`: MongoDB ObjectId
+
+Responses:
+
+-   `204 No Content` on successful deletion
+-   `400 Bad Request` when `id` is not a valid ObjectId
+-   `404 Not Found` when no user exists for the given `id`
+
+### `POST /posts`
+
+Create a new post.
+
+Request body:
+
+```json
+{
+    "title": "My First Post",
+    "content": "This is the content of the post.",
+    "authorId": "<mongo-object-id>"
+}
+```
+
+Constraints (enforced via Zod and Mongoose):
+
+-   `title`: required, string, trimmed, length between 3 and 200 characters, unique across posts
+-   `content`: required, string, minimum 1 character
+-   `authorId`: required, valid MongoDB ObjectId referencing an existing user
+
+Responses:
+
+-   `201 Created` with JSON body containing the created post:
+
+    ```json
+    {
+        "id": "<mongo-object-id>",
+        "title": "My First Post",
+        "content": "This is the content of the post.",
+        "author": "<author-object-id>",
+        "createdAt": "2025-01-01T00:00:00.000Z",
+        "updatedAt": "2025-01-01T00:00:00.000Z"
+    }
+    ```
+
+-   `400 Bad Request` with validation details when payload is invalid
+-   `404 Not Found` when the referenced author does not exist
+-   `409 Conflict` when a post with the same title already exists
+
+### `GET /posts`
+
+List all posts.
+
+Responses:
+
+-   `200 OK` with JSON array of posts (may be empty)
+
+### `GET /posts/:id`
+
+Fetch a single post by id.
+
+Path parameters:
+
+-   `id`: MongoDB ObjectId
+
+Responses:
+
+-   `200 OK` with post JSON when found
+-   `400 Bad Request` when `id` is not a valid ObjectId
+-   `404 Not Found` when no post exists for the given `id`
 
 ---
 
 ## Error Handling Model
 
-- All validation errors from Zod are normalized into a `400` response with shape:
+-   All validation errors from Zod are normalized into a `400` response with shape:
 
     ```json
     {
@@ -256,10 +392,13 @@ Responses:
     }
     ```
 
-- Application-specific errors are thrown using subclasses of `APIError` in `errors/api-errors.ts`
-- Unknown errors are converted into a `500 Internal Server Error` by `error-handler.ts`
+-   Application-specific errors are thrown using subclasses of `APIError` in `errors/api-errors.ts`
+-   Unknown errors are converted into a `500 Internal Server Error` by `error-handler.ts`
 
 ## Additional Notes
 
-- Security headers are added using `helmet`.
-- Mongoose models use `timestamps: true` and customize `toJSON` to expose `id` instead of `_id`.
+-   Security headers are added using `helmet`.
+-   Mongoose models use `timestamps: true` and customize `toJSON` to expose `id` instead of `_id`.
+-   The `User` model has a virtual `posts` field that auto-populates associated posts on `find` and `findOne` queries.
+-   A text index on `name` and `email` in the User model enables the `search` query parameter on `GET /users`.
+-   Posts reference their author via an `author` field (MongoDB ObjectId), creating a one-to-many relationship.
