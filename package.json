@@ -1,7 +1,7 @@
 {
-    "name": "backend-test",
+    "name": "abdu-assabri-backend-work-sample",
     "version": "1.0.0",
-    "description": "Basic setup to for the backend engineer test",
+    "description": "Backend work sample by Abdu Assabri",
     "main": "index.js",
     "scripts": {
         "start": "nodemon --watch src --ext ts --exec ts-node src/index.ts",
@@ -12,11 +12,11 @@
         "format:check": "prettier --check .",
         "format:fix": "prettier --write ."
     },
-    "author": "Christoph Fey",
+    "author": "Abdu Assabri",
     "license": "ISC",
     "engines": {
-        "node": "18.20.8",
-        "npm": "10.8.2"
+        "node": "24.14.0",
+        "npm": "11.9.0"
     },
     "dependencies": {
         "cors": "^2.8.5",
