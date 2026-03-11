@@ -31,8 +31,8 @@ const swaggerDocs = {
     ...swaggerDocument,
     servers: [
         {
-            url: `http://localhost:${env.PORT}`,
-            description: 'Local server',
+            url: '/',
+            description: 'Current server',
         },
     ],
 };
