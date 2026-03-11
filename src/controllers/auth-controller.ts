@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { createAuthToken } from '../auth/jwt';
 import { verifyPassword } from '../auth/password';
+import { errorMessages } from '../constants-types';
 import { UnauthorizedError } from '../errors/api-errors';
 import { findUserByEmailWithPassword } from '../db/queries/user-queries';
 
@@ -10,12 +11,12 @@ export async function login(req: Request, res: Response, next: NextFunction) {
         const user = await findUserByEmailWithPassword(email);
 
         if (!user) {
-            return next(new UnauthorizedError('Invalid email or password'));
+            return next(new UnauthorizedError(errorMessages.invalidEmailOrPassword));
         }
 
         const isValidPassword = await verifyPassword(password, user.passwordHash);
         if (!isValidPassword) {
-            return next(new UnauthorizedError('Invalid email or password'));
+            return next(new UnauthorizedError(errorMessages.invalidEmailOrPassword));
         }
 
         const token = createAuthToken(user.id);

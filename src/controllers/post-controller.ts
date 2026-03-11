@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { toAuthenticatedRequest } from '../auth/authenticated-request';
+import { errorMessages } from '../constants-types';
 import { ConflictError, ForbiddenError, NotFoundError } from '../errors/api-errors';
 import { findUserById } from '../db/queries/user-queries';
 import {
@@ -26,12 +27,12 @@ export async function createPost(req: Request, res: Response, next: NextFunction
 
         const author = await findUserById(authorId);
         if (!author) {
-            return next(new NotFoundError('Author not found'));
+            return next(new NotFoundError(errorMessages.authorNotFound));
         }
 
         const existingPost = await findPostByTitle(title);
         if (existingPost) {
-            return next(new ConflictError('Post title already exists'));
+            return next(new ConflictError(errorMessages.postTitleAlreadyExists));
         }
 
         const post = await createNewPost(title, content, authorId);
@@ -56,7 +57,7 @@ export async function getPostById(req: Request, res: Response, next: NextFunctio
         const post = await findPostById(id);
 
         if (!post) {
-            return next(new NotFoundError('Post not found'));
+            return next(new NotFoundError(errorMessages.postNotFound));
         }
 
         return res.status(200).json(post);
@@ -74,16 +75,16 @@ export async function updatePost(req: Request, res: Response, next: NextFunction
         const post = await findPostById(id);
 
         if (!post) {
-            return next(new NotFoundError('Post not found'));
+            return next(new NotFoundError(errorMessages.postNotFound));
         }
 
         if (!isPostOwnedByAuthenticatedUser(post.author, authenticatedUserId)) {
-            return next(new ForbiddenError('You can only update your own posts'));
+            return next(new ForbiddenError(errorMessages.canOnlyUpdateOwnPosts));
         }
 
         const existingPost = await findPostByTitle(title);
         if (existingPost && existingPost.id !== id) {
-            return next(new ConflictError('Post title already exists'));
+            return next(new ConflictError(errorMessages.postTitleAlreadyExists));
         }
 
         const updatedPost = await updatePostById(id, title, content);
@@ -101,11 +102,11 @@ export async function deletePost(req: Request, res: Response, next: NextFunction
         const post = await findPostById(id);
 
         if (!post) {
-            return next(new NotFoundError('Post not found'));
+            return next(new NotFoundError(errorMessages.postNotFound));
         }
 
         if (!isPostOwnedByAuthenticatedUser(post.author, authenticatedUserId)) {
-            return next(new ForbiddenError('You can only delete your own posts'));
+            return next(new ForbiddenError(errorMessages.canOnlyDeleteOwnPosts));
         }
 
         await deletePostById(id);

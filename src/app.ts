@@ -6,6 +6,7 @@ import swaggerDocument from './swagger.json';
 import { authRouter } from './routes/auth-routes';
 import { userRouter } from './routes/user-routes';
 import { postRouter } from './routes/post-routes';
+import { errorMessages } from './constants-types';
 import { errorHandler } from './middleware/error-handler';
 import { NotFoundError } from './errors/api-errors';
 import { env } from './env';
@@ -39,7 +40,7 @@ const swaggerDocs = {
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocs));
 
 app.all('*', (_, __, next) => {
-    next(new NotFoundError('Route not found'));
+    next(new NotFoundError(errorMessages.routeNotFound));
 });
 
 app.use(errorHandler);

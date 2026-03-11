@@ -11,14 +11,14 @@ import {
     updateUserById,
     deleteUserById,
 } from '../db/queries/user-queries';
-import { isSortOrder } from '../constants-types';
+import { errorMessages, isSortOrder } from '../constants-types';
 
 export async function createUser(req: Request, res: Response, next: NextFunction) {
     try {
         const { name, email, password, favoriteFoods, hobbies } = req.body;
         const existingUser = await findUserByEmail(email);
         if (existingUser) {
-            return next(new ConflictError('Email already exists'));
+            return next(new ConflictError(errorMessages.emailAlreadyExists));
         }
         const passwordHash = await hashPassword(password);
         const user = await createNewUser(name, email, passwordHash, favoriteFoods, hobbies);
@@ -45,7 +45,7 @@ export async function getUserById(req: Request, res: Response, next: NextFunctio
         const { id } = req.params;
         const user = await findUserById(id);
         if (!user) {
-            return next(new NotFoundError('User not found'));
+            return next(new NotFoundError(errorMessages.userNotFound));
         }
         return res.status(200).json(user);
     } catch (error) {
@@ -61,12 +61,12 @@ export async function updateUser(req: Request, res: Response, next: NextFunction
         const { authenticatedUserId } = authenticatedRequest;
 
         if (id !== authenticatedUserId) {
-            return next(new ForbiddenError('You can only update your own account'));
+            return next(new ForbiddenError(errorMessages.canOnlyUpdateOwnAccount));
         }
 
         const user = await findUserById(id);
         if (!user) {
-            return next(new NotFoundError('User not found'));
+            return next(new NotFoundError(errorMessages.userNotFound));
         }
 
         const updatedUser = await updateUserById(id, { name, favoriteFoods, hobbies });
@@ -83,12 +83,12 @@ export async function deleteUser(req: Request, res: Response, next: NextFunction
         const { authenticatedUserId } = authenticatedRequest;
 
         if (id !== authenticatedUserId) {
-            return next(new ForbiddenError('You can only delete your own account'));
+            return next(new ForbiddenError(errorMessages.canOnlyDeleteOwnAccount));
         }
 
         const user = await findUserById(id);
         if (!user) {
-            return next(new NotFoundError('User not found'));
+            return next(new NotFoundError(errorMessages.userNotFound));
         }
 
         await deletePostsByAuthorId(id);

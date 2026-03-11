@@ -6,6 +6,7 @@ import {
     POST_CONTENT_MIN_LENGTH,
     POST_TITLE_MAX_LENGTH,
     POST_TITLE_MIN_LENGTH,
+    validationMessages,
 } from '../constants-types';
 import {
     createPost,
@@ -18,13 +19,13 @@ import { isValidId } from '../db/utils/id-validation';
 
 const postRequestBodySchema = z.object({
     title: z
-        .string('Title is required')
-        .min(POST_TITLE_MIN_LENGTH, 'Title is too short')
-        .max(POST_TITLE_MAX_LENGTH, 'Title is too long')
+        .string(validationMessages.titleRequired)
+        .min(POST_TITLE_MIN_LENGTH, validationMessages.titleTooShort)
+        .max(POST_TITLE_MAX_LENGTH, validationMessages.titleTooLong)
         .trim(),
     content: z
-        .string('Content is required')
-        .min(POST_CONTENT_MIN_LENGTH, 'Content cannot be empty'),
+        .string(validationMessages.contentRequired)
+        .min(POST_CONTENT_MIN_LENGTH, validationMessages.contentCannotBeEmpty),
 });
 
 const createPostSchema = z.object({
@@ -33,19 +34,19 @@ const createPostSchema = z.object({
 
 const getPostByIdSchema = z.object({
     params: z.object({
-        id: z.string().refine((id) => isValidId(id), 'Invalid id'),
+        id: z.string().refine((id) => isValidId(id), validationMessages.invalidId),
     }),
 });
 
 const deletePostSchema = z.object({
     params: z.object({
-        id: z.string().refine((id) => isValidId(id), 'Invalid id'),
+        id: z.string().refine((id) => isValidId(id), validationMessages.invalidId),
     }),
 });
 
 const putPostSchema = z.object({
     params: z.object({
-        id: z.string().refine((id) => isValidId(id), 'Invalid id'),
+        id: z.string().refine((id) => isValidId(id), validationMessages.invalidId),
     }),
     body: postRequestBodySchema,
 });

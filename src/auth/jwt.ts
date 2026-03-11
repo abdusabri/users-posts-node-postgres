@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { AUTH_TOKEN_EXPIRES_IN } from '../constants-types';
+import { AUTH_TOKEN_EXPIRES_IN, errorMessages } from '../constants-types';
 import { env } from '../env';
 
 export function createAuthToken(userId: string) {
@@ -14,7 +14,7 @@ export function verifyAuthToken(token: string) {
         typeof payload.sub !== 'string' ||
         payload.sub.length === 0
     ) {
-        throw new Error('Invalid token payload');
+        throw new Error(errorMessages.invalidTokenPayload);
     }
 
     return {

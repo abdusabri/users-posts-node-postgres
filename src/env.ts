@@ -1,6 +1,6 @@
 import { config } from 'dotenv';
 import { z } from 'zod';
-import { JWT_SECRET_MIN_LENGTH } from './constants-types';
+import { JWT_SECRET_MIN_LENGTH, errorMessages, validationMessages } from './constants-types';
 
 config();
 
@@ -9,10 +9,7 @@ const envSchema = z.object({
     MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//),
     JWT_SECRET: z
         .string()
-        .min(
-            JWT_SECRET_MIN_LENGTH,
-            `JWT secret must be at least ${JWT_SECRET_MIN_LENGTH} characters`,
-        ),
+        .min(JWT_SECRET_MIN_LENGTH, validationMessages.jwtSecretMinLength(JWT_SECRET_MIN_LENGTH)),
     ALLOWED_ORIGINS: z
         .string()
         .or(z.array(z.string()))
@@ -28,7 +25,7 @@ const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
     console.error(z.treeifyError(parsed.error));
-    throw new Error('Invalid environment variables');
+    throw new Error(errorMessages.invalidEnvironmentVariables);
 }
 
 export const env = parsed.data;

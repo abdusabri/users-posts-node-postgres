@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
+import { errorMessages } from '../constants-types';
 import { APIError, InternalServerError, ValidationError } from '../errors/api-errors';
 
 export const errorHandler = (
@@ -11,7 +12,7 @@ export const errorHandler = (
     console.error(err);
 
     if (err instanceof ZodError) {
-        const validationError = new ValidationError('Validation failed');
+        const validationError = new ValidationError(errorMessages.validationFailed);
         return res.status(validationError.status).json({
             error: validationError.message,
             details: err.issues.map((issue) => ({

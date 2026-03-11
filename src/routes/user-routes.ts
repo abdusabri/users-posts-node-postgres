@@ -21,48 +21,49 @@ import {
     SORT_ORDER_ASC,
     SORT_ORDER_DESC,
     USER_NAME_MAX_LENGTH,
+    validationMessages,
 } from '../constants-types';
 import { isValidId } from '../db/utils/id-validation';
 
 const nameSchema = z
-    .string('Name is required')
-    .min(NAME_MIN_LENGTH, 'Name is too short')
-    .max(USER_NAME_MAX_LENGTH, 'Name is too long')
+    .string(validationMessages.nameRequired)
+    .min(NAME_MIN_LENGTH, validationMessages.nameTooShort)
+    .max(USER_NAME_MAX_LENGTH, validationMessages.nameTooLong)
     .trim();
 
 const favoriteFoodSchema = z
-    .string('Favorite food cannot be empty')
+    .string(validationMessages.favoriteFoodCannotBeEmpty)
     .min(
         FAVORITE_FOOD_MIN_LENGTH,
-        `Favorite food must be at least ${FAVORITE_FOOD_MIN_LENGTH} characters`,
+        validationMessages.favoriteFoodMinLength(FAVORITE_FOOD_MIN_LENGTH),
     )
-    .max(FAVORITE_FOOD_MAX_LENGTH, 'Favorite food is too long')
+    .max(FAVORITE_FOOD_MAX_LENGTH, validationMessages.favoriteFoodTooLong)
     .trim();
 
 const passwordSchema = z
-    .string('Password is required')
-    .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
-    .max(PASSWORD_MAX_LENGTH, 'Password is too long');
+    .string(validationMessages.passwordRequired)
+    .min(PASSWORD_MIN_LENGTH, validationMessages.passwordMinLength(PASSWORD_MIN_LENGTH))
+    .max(PASSWORD_MAX_LENGTH, validationMessages.passwordTooLong);
 
 const hobbySchema = z.object({
     name: z
-        .string('Hobby name is required')
-        .min(HOBBY_NAME_MIN_LENGTH, 'Hobby name is too short')
-        .max(HOBBY_NAME_MAX_LENGTH, 'Hobby name is too long')
+        .string(validationMessages.hobbyNameRequired)
+        .min(HOBBY_NAME_MIN_LENGTH, validationMessages.hobbyNameTooShort)
+        .max(HOBBY_NAME_MAX_LENGTH, validationMessages.hobbyNameTooLong)
         .trim(),
     frequencyPerWeek: z
-        .number('Frequency per week must be a number')
-        .int('Frequency per week must be an integer')
+        .number(validationMessages.frequencyPerWeekMustBeNumber)
+        .int(validationMessages.frequencyPerWeekMustBeInteger)
         .min(
             HOBBY_FREQUENCY_MIN_PER_WEEK,
-            `Frequency per week must be at least ${HOBBY_FREQUENCY_MIN_PER_WEEK}`,
+            validationMessages.frequencyPerWeekMin(HOBBY_FREQUENCY_MIN_PER_WEEK),
         ),
 });
 
 const createUserSchema = z.object({
     body: z.object({
         name: nameSchema,
-        email: z.email('Valid email is required').toLowerCase().trim(),
+        email: z.email(validationMessages.validEmailRequired).toLowerCase().trim(),
         password: passwordSchema,
         favoriteFoods: z.array(favoriteFoodSchema).optional(),
         hobbies: z.array(hobbySchema).optional(),
@@ -78,13 +79,13 @@ const getUsersSchema = z.object({
 
 const getUserByIdSchema = z.object({
     params: z.object({
-        id: z.string().refine((id) => isValidId(id), 'Invalid id'),
+        id: z.string().refine((id) => isValidId(id), validationMessages.invalidId),
     }),
 });
 
 const patchUserSchema = z.object({
     params: z.object({
-        id: z.string().refine((id) => isValidId(id), 'Invalid id'),
+        id: z.string().refine((id) => isValidId(id), validationMessages.invalidId),
     }),
     body: z
         .object({
@@ -96,14 +97,14 @@ const patchUserSchema = z.object({
             ({ name, favoriteFoods, hobbies }) =>
                 name !== undefined || favoriteFoods !== undefined || hobbies !== undefined,
             {
-                message: 'At least one field is required',
+                message: validationMessages.atLeastOneFieldIsRequired,
             },
         ),
 });
 
 const deleteUserSchema = z.object({
     params: z.object({
-        id: z.string().refine((id) => isValidId(id), 'Invalid id'),
+        id: z.string().refine((id) => isValidId(id), validationMessages.invalidId),
     }),
 });
 
