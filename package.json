@@ -5,7 +5,9 @@
     "main": "index.js",
     "scripts": {
         "start": "nodemon --watch src --ext ts --exec ts-node src/index.ts",
-        "start:prod": "ts-node src/index.ts",
+        "build": "tsc && npm run copy:swagger",
+        "copy:swagger": "mkdir -p dist && cp src/swagger.json dist/swagger.json",
+        "start:prod": "node dist/index.js",
         "test": "set DEBUG=* && jest --testPathPattern=test --coverage",
         "mongo:start": "bash scripts/run-mongodb.sh",
         "type:check": "tsc --noEmit",

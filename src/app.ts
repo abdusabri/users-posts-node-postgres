@@ -21,6 +21,10 @@ app.use(
 );
 app.use(express.json());
 
+app.get('/health', (_, res) => {
+    res.status(200).json({ status: 'ok' });
+});
+
 app.use('/auth', authRouter);
 
 app.use('/users', userRouter);
