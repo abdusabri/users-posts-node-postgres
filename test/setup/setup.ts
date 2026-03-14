@@ -1,23 +1,14 @@
-import mongoose from 'mongoose';
-
-function getWorkerMongoUri(uri: string) {
-    const workerId = process.env.JEST_WORKER_ID ?? '1';
-    const parsedUri = new URL(uri);
-    parsedUri.pathname = `/test-worker-${workerId}`;
-    return parsedUri.toString();
-}
+import { closeDatabase, ensureDatabaseSchema, resetDatabase } from '../../src/db/client';
 
 beforeAll(async () => {
-    const uri = process.env.MONGO_URI;
-    if (!uri) throw new Error('MONGO_URI not set');
-    await mongoose.connect(getWorkerMongoUri(uri));
+    await ensureDatabaseSchema();
+    await resetDatabase();
 });
 
 beforeEach(async () => {
-    const collections = await mongoose.connection.db.collections();
-    await Promise.all(collections.map((collection) => collection.deleteMany({})));
+    await resetDatabase();
 });
 
 afterAll(async () => {
-    await mongoose.disconnect();
+    await closeDatabase();
 });

@@ -41,7 +41,7 @@ export const errorMessages = {
     internalServerError: 'Internal Server Error',
     routeNotFound: 'Route not found',
     invalidEnvironmentVariables: 'Invalid environment variables',
-    failedToConnectToMongoDb: 'Failed to connect to MongoDB',
+    failedToConnectToDatabase: 'Failed to connect to the database',
     emailAlreadyExists: 'Email already exists',
     userNotFound: 'User not found',
     authorNotFound: 'Author not found',

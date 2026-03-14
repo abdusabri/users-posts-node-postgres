@@ -1,5 +1,4 @@
 import request from 'supertest';
-import mongoose from 'mongoose';
 import { app } from '../src/app';
 import { findPostById } from '../src/db/queries/post-queries';
 import { findUserById } from '../src/db/queries/user-queries';
@@ -238,7 +237,7 @@ describe('Post routes', () => {
         });
 
         it('returns 404 for non-existent post', async () => {
-            const missingId = new mongoose.Types.ObjectId().toHexString();
+            const missingId = '01958879-e6d1-7c8b-a89f-a8f8c3d8a001';
 
             const response = await request(app).get(`/posts/${missingId}`).expect(404);
 

@@ -1,11 +1,11 @@
-import mongoose from 'mongoose';
 import { app } from './app';
+import { closeDatabase, initializeDatabase } from './db/client';
 import { errorMessages } from './constants-types';
 import { env } from './env';
 
 async function start() {
     try {
-        await mongoose.connect(env.MONGODB_URI);
+        await initializeDatabase();
         const server = app.listen(env.PORT, () => {
             console.log(`[server]: Server is running at http://localhost:${env.PORT}`);
         });
@@ -13,7 +13,7 @@ async function start() {
         const shutdown = async (signal: string) => {
             console.log(`[server]: Received ${signal}, shutting down`);
             server.close(async () => {
-                await mongoose.disconnect();
+                await closeDatabase();
                 process.exit(0);
             });
         };
@@ -26,7 +26,7 @@ async function start() {
             void shutdown('SIGTERM');
         });
     } catch (error) {
-        console.error(errorMessages.failedToConnectToMongoDb, error);
+        console.error(errorMessages.failedToConnectToDatabase, error);
         process.exit(1);
     }
 }

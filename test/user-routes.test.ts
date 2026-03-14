@@ -221,7 +221,7 @@ describe('User routes', () => {
         });
 
         it('returns 404 for non-existent user', async () => {
-            const missingId = '64d2c4a2f2ad3e5b8c1a0001';
+            const missingId = '01958879-e6d1-7c8b-a89f-a8f8c3d8a002';
 
             const response = await request(app).get(`/users/${missingId}`).expect(404);
 

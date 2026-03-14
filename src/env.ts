@@ -4,9 +4,30 @@ import { JWT_SECRET_MIN_LENGTH, errorMessages, validationMessages } from './cons
 
 config();
 
+const booleanEnvSchema = z.preprocess((value) => {
+    if (typeof value === 'boolean') {
+        return value;
+    }
+
+    if (typeof value === 'string') {
+        const normalizedValue = value.trim().toLowerCase();
+        if (normalizedValue === 'true') {
+            return true;
+        }
+
+        if (normalizedValue === 'false') {
+            return false;
+        }
+    }
+
+    return value;
+}, z.boolean());
+
 const envSchema = z.object({
     PORT: z.coerce.number().int().positive().default(3111),
-    MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//),
+    DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//),
+    DATABASE_SSL: booleanEnvSchema.default(false),
+    DATABASE_SSL_REJECT_UNAUTHORIZED: booleanEnvSchema.default(true),
     JWT_SECRET: z
         .string()
         .min(JWT_SECRET_MIN_LENGTH, validationMessages.jwtSecretMinLength(JWT_SECRET_MIN_LENGTH)),
