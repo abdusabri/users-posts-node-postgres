@@ -1,8 +1,10 @@
 import request from 'supertest';
 import { app } from '../src/app';
 import { SORT_ORDER_ASC, SORT_ORDER_DESC } from '../src/constants-types';
+import { getDb } from '../src/db/client';
 import { findPosts } from '../src/db/queries/post-queries';
 import { findUserById } from '../src/db/queries/user-queries';
+import { favoriteFoods, hobbies } from '../src/db/schema';
 import { createAuthenticatedUser, createPersistedUser } from './helpers/auth-helper';
 
 describe('User routes', () => {
@@ -54,6 +56,30 @@ describe('User routes', () => {
             const createdUser = await findUserById(response.body.id);
             expect(createdUser?.favoriteFoods).toEqual(payload.favoriteFoods);
             expect(createdUser?.hobbies).toMatchObject(payload.hobbies);
+        });
+
+        it('reuses canonical favorite food and hobby rows across users', async () => {
+            await createPersistedUser({
+                name: 'Shared One',
+                email: 'shared-one@example.com',
+                favoriteFoods: ['Pizza'],
+                hobbies: [{ name: 'Reading', frequencyPerWeek: 2 }],
+            });
+            await createPersistedUser({
+                name: 'Shared Two',
+                email: 'shared-two@example.com',
+                favoriteFoods: ['Pizza'],
+                hobbies: [{ name: 'Reading', frequencyPerWeek: 5 }],
+            });
+
+            const db = await getDb();
+            const favoriteFoodRows = await db.select().from(favoriteFoods);
+            const hobbyRows = await db.select().from(hobbies);
+
+            expect(favoriteFoodRows).toHaveLength(1);
+            expect(favoriteFoodRows[0]?.name).toBe('Pizza');
+            expect(hobbyRows).toHaveLength(1);
+            expect(hobbyRows[0]?.name).toBe('Reading');
         });
 
         it('returns validation errors for missing name', async () => {

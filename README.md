@@ -148,7 +148,7 @@ scripts/
 -   Route shapes, response shapes, validation rules, auth flow, and ownership checks remain the same
 -   Users still embed `favoriteFoods`, `hobbies`, and `posts` in API responses
 -   User and post lookups now validate UUIDs instead of MongoDB ObjectIds
--   Favorite foods and hobbies are stored relationally and normalized to unique values per user while preserving input order
+-   Favorite foods and hobbies are stored through lookup tables with globally unique names while preserving each user's input order
 
 ## Testing
 
@@ -164,6 +164,8 @@ npm test
 2. Generate a new migration with `npm run db:generate`.
 3. Apply migrations locally with `npm run db:migrate`.
 4. Run `npm test` and `npm run type:check`.
+
+Never hand-edit files in `drizzle/`. Treat them as generated artifacts and regenerate them from the schema whenever the model changes.
 
 To recreate your local development database automatically, run `npm run db:reset-local` and then `npm run db:migrate`. The reset command only runs when `DATABASE_URL` points to a local PostgreSQL host such as `localhost` or `127.0.0.1`.
 

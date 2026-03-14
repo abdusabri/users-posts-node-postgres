@@ -13,9 +13,9 @@ export type IUser = {
     id: string;
     name: string;
     email: string;
-    favoriteFoods?: string[];
-    hobbies?: IHobby[];
-    posts?: IPost[];
+    favoriteFoods: string[];
+    hobbies: IHobby[];
+    posts: IPost[];
     createdAt: Date;
     updatedAt: Date;
 };

@@ -1,16 +1,32 @@
 import { asc, desc, eq, ilike, inArray, or } from 'drizzle-orm';
+import type { PgDatabase, PgQueryResultHKT, PgTransaction } from 'drizzle-orm/pg-core';
 import { SORT_ORDER_ASC, type SortOrder } from '../../constants-types';
 import { uuidv7 } from 'uuidv7';
 import { getDb } from '../client';
 import type { IPost } from '../models/post-model';
 import type { IHobby, IUser, IUserWithPassword } from '../models/user-model';
-import { posts, userFavoriteFoods, userHobbies, users } from '../schema';
+import * as dbSchema from '../schema';
+import {
+    favoriteFoods,
+    hobbies,
+    posts,
+    type FavoriteFoodRow,
+    type HobbyRow,
+    type UserRow,
+    userFavoriteFoods,
+    userHobbies,
+    users,
+} from '../schema';
 
 type UpdateUserInput = {
     name?: string;
     favoriteFoods?: string[];
     hobbies?: IHobby[];
 };
+
+type DatabaseExecutor =
+    | PgDatabase<PgQueryResultHKT, typeof dbSchema>
+    | PgTransaction<PgQueryResultHKT, typeof dbSchema>;
 
 function getUniqueFavoriteFoods(favoriteFoods?: string[]) {
     if (!favoriteFoods) {
@@ -42,6 +58,101 @@ function getUniqueHobbies(hobbies?: IHobby[]) {
     });
 
     return [...hobbiesByName.values()];
+}
+
+function getRequiredId(idsByName: Map<string, string>, name: string, entityName: string) {
+    const id = idsByName.get(name);
+
+    if (!id) {
+        throw new Error(`${entityName} \"${name}\" is missing after synchronization`);
+    }
+
+    return id;
+}
+
+async function ensureFavoriteFoodRows(
+    executor: DatabaseExecutor,
+    names: string[],
+): Promise<FavoriteFoodRow[]> {
+    if (names.length === 0) {
+        return [];
+    }
+
+    await executor
+        .insert(favoriteFoods)
+        .values(names.map((name) => ({ id: uuidv7(), name })))
+        .onConflictDoNothing({ target: favoriteFoods.name });
+
+    return executor.select().from(favoriteFoods).where(inArray(favoriteFoods.name, names));
+}
+
+async function ensureHobbyRows(
+    executor: DatabaseExecutor,
+    hobbyValues: IHobby[],
+): Promise<HobbyRow[]> {
+    if (hobbyValues.length === 0) {
+        return [];
+    }
+
+    const hobbyNames = hobbyValues.map(({ name }) => name);
+
+    await executor
+        .insert(hobbies)
+        .values(hobbyNames.map((name) => ({ id: uuidv7(), name })))
+        .onConflictDoNothing({ target: hobbies.name });
+
+    return executor.select().from(hobbies).where(inArray(hobbies.name, hobbyNames));
+}
+
+async function replaceUserFavoriteFoods(
+    executor: DatabaseExecutor,
+    userId: string,
+    names: string[],
+): Promise<void> {
+    await executor.delete(userFavoriteFoods).where(eq(userFavoriteFoods.userId, userId));
+
+    if (names.length === 0) {
+        return;
+    }
+
+    const favoriteFoodRows = await ensureFavoriteFoodRows(executor, names);
+    const favoriteFoodIdsByName = new Map(
+        favoriteFoodRows.map((favoriteFood) => [favoriteFood.name, favoriteFood.id]),
+    );
+
+    await executor.insert(userFavoriteFoods).values(
+        names.map((name, index) => ({
+            id: uuidv7(),
+            userId,
+            favoriteFoodId: getRequiredId(favoriteFoodIdsByName, name, 'Favorite food'),
+            position: index,
+        })),
+    );
+}
+
+async function replaceUserHobbies(
+    executor: DatabaseExecutor,
+    userId: string,
+    hobbyValues: IHobby[],
+): Promise<void> {
+    await executor.delete(userHobbies).where(eq(userHobbies.userId, userId));
+
+    if (hobbyValues.length === 0) {
+        return;
+    }
+
+    const hobbyRows = await ensureHobbyRows(executor, hobbyValues);
+    const hobbyIdsByName = new Map(hobbyRows.map((hobby) => [hobby.name, hobby.id]));
+
+    await executor.insert(userHobbies).values(
+        hobbyValues.map((hobby, index) => ({
+            id: uuidv7(),
+            userId,
+            hobbyId: getRequiredId(hobbyIdsByName, hobby.name, 'Hobby'),
+            frequencyPerWeek: hobby.frequencyPerWeek,
+            position: index,
+        })),
+    );
 }
 
 async function getPostsByUserIds(userIds: string[]) {
@@ -79,12 +190,13 @@ async function getFavoriteFoodsByUserIds(userIds: string[]) {
     const favoriteFoodRows = await db
         .select({
             userId: userFavoriteFoods.userId,
-            name: userFavoriteFoods.name,
+            name: favoriteFoods.name,
             position: userFavoriteFoods.position,
         })
         .from(userFavoriteFoods)
+        .innerJoin(favoriteFoods, eq(userFavoriteFoods.favoriteFoodId, favoriteFoods.id))
         .where(inArray(userFavoriteFoods.userId, userIds))
-        .orderBy(asc(userFavoriteFoods.position));
+        .orderBy(asc(userFavoriteFoods.userId), asc(userFavoriteFoods.position));
 
     return favoriteFoodRows.reduce<Map<string, string[]>>((foodsByUserId, favoriteFood) => {
         const existingFoods = foodsByUserId.get(favoriteFood.userId) ?? [];
@@ -103,13 +215,14 @@ async function getHobbiesByUserIds(userIds: string[]) {
     const hobbyRows = await db
         .select({
             userId: userHobbies.userId,
-            name: userHobbies.name,
+            name: hobbies.name,
             frequencyPerWeek: userHobbies.frequencyPerWeek,
             position: userHobbies.position,
         })
         .from(userHobbies)
+        .innerJoin(hobbies, eq(userHobbies.hobbyId, hobbies.id))
         .where(inArray(userHobbies.userId, userIds))
-        .orderBy(asc(userHobbies.position));
+        .orderBy(asc(userHobbies.userId), asc(userHobbies.position));
 
     return hobbyRows.reduce<Map<string, IHobby[]>>((hobbiesByUserId, hobby) => {
         const existingHobbies = hobbiesByUserId.get(hobby.userId) ?? [];
@@ -122,7 +235,7 @@ async function getHobbiesByUserIds(userIds: string[]) {
     }, new Map());
 }
 
-async function hydrateUsers(userRows: (typeof users.$inferSelect)[]): Promise<IUser[]> {
+async function hydrateUsers(userRows: UserRow[]): Promise<IUser[]> {
     const userIds = userRows.map((user) => user.id);
     const [favoriteFoodsByUserId, hobbiesByUserId, postsByUserId] = await Promise.all([
         getFavoriteFoodsByUserIds(userIds),
@@ -142,29 +255,21 @@ async function hydrateUsers(userRows: (typeof users.$inferSelect)[]): Promise<IU
     }));
 }
 
-export async function findUserByEmail(email: string) {
+export async function findUserByEmail(email: string): Promise<IUser | null> {
     const db = await getDb();
-    const [user] = await db
-        .select({
-            id: users.id,
-            name: users.name,
-            email: users.email,
-            createdAt: users.createdAt,
-            updatedAt: users.updatedAt,
-        })
-        .from(users)
-        .where(eq(users.email, email))
-        .limit(1);
+    const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
 
     if (!user) {
         return null;
     }
 
-    const [hydratedUser] = await hydrateUsers([{ ...user, passwordHash: '' }]);
+    const [hydratedUser] = await hydrateUsers([user]);
     return hydratedUser ?? null;
 }
 
-export async function findUserByEmailWithPassword(email: string) {
+export async function findUserByEmailWithPassword(
+    email: string,
+): Promise<IUserWithPassword | null> {
     const db = await getDb();
     const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
 
@@ -186,10 +291,10 @@ export async function createNewUser(
     passwordHash: string,
     favoriteFoods?: string[],
     hobbies?: IHobby[],
-) {
+): Promise<IUser | null> {
     const db = await getDb();
-    const uniqueFavoriteFoods = getUniqueFavoriteFoods(favoriteFoods);
-    const uniqueHobbies = getUniqueHobbies(hobbies);
+    const uniqueFavoriteFoodNames = getUniqueFavoriteFoods(favoriteFoods) ?? [];
+    const uniqueHobbyValues = getUniqueHobbies(hobbies) ?? [];
 
     const [createdUser] = await db.transaction(async (tx) => {
         const [user] = await tx
@@ -197,28 +302,8 @@ export async function createNewUser(
             .values({ id: uuidv7(), name, email, passwordHash })
             .returning();
 
-        if (uniqueFavoriteFoods && uniqueFavoriteFoods.length > 0) {
-            await tx.insert(userFavoriteFoods).values(
-                uniqueFavoriteFoods.map((favoriteFood, index) => ({
-                    id: uuidv7(),
-                    userId: user.id,
-                    name: favoriteFood,
-                    position: index,
-                })),
-            );
-        }
-
-        if (uniqueHobbies && uniqueHobbies.length > 0) {
-            await tx.insert(userHobbies).values(
-                uniqueHobbies.map((hobby, index) => ({
-                    id: uuidv7(),
-                    userId: user.id,
-                    name: hobby.name,
-                    frequencyPerWeek: hobby.frequencyPerWeek,
-                    position: index,
-                })),
-            );
-        }
+        await replaceUserFavoriteFoods(tx, user.id, uniqueFavoriteFoodNames);
+        await replaceUserHobbies(tx, user.id, uniqueHobbyValues);
 
         return [user];
     });
@@ -227,27 +312,27 @@ export async function createNewUser(
     return user;
 }
 
-export async function findUsers(sortOrder?: SortOrder, search?: string) {
+export async function findUsers(sortOrder?: SortOrder, search?: string): Promise<IUser[]> {
     const db = await getDb();
     const searchFilter = search
         ? or(ilike(users.name, `%${search}%`), ilike(users.email, `%${search}%`))
         : undefined;
 
-    const query = db.select().from(users);
+    const userRows =
+        sortOrder === undefined
+            ? await db.select().from(users).where(searchFilter)
+            : await db
+                  .select()
+                  .from(users)
+                  .where(searchFilter)
+                  .orderBy(
+                      sortOrder === SORT_ORDER_ASC ? asc(users.createdAt) : desc(users.createdAt),
+                  );
 
-    if (searchFilter) {
-        query.where(searchFilter);
-    }
-
-    if (sortOrder) {
-        query.orderBy(sortOrder === SORT_ORDER_ASC ? asc(users.createdAt) : desc(users.createdAt));
-    }
-
-    const userRows = await query;
     return hydrateUsers(userRows);
 }
 
-export async function findUserById(id: string) {
+export async function findUserById(id: string): Promise<IUser | null> {
     const db = await getDb();
     const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
 
@@ -259,10 +344,10 @@ export async function findUserById(id: string) {
     return hydratedUser ?? null;
 }
 
-export async function updateUserById(id: string, updates: UpdateUserInput) {
+export async function updateUserById(id: string, updates: UpdateUserInput): Promise<IUser | null> {
     const db = await getDb();
-    const uniqueFavoriteFoods = getUniqueFavoriteFoods(updates.favoriteFoods);
-    const uniqueHobbies = getUniqueHobbies(updates.hobbies);
+    const uniqueFavoriteFoodNames = getUniqueFavoriteFoods(updates.favoriteFoods);
+    const uniqueHobbyValues = getUniqueHobbies(updates.hobbies);
 
     await db.transaction(async (tx) => {
         await tx
@@ -273,42 +358,19 @@ export async function updateUserById(id: string, updates: UpdateUserInput) {
             })
             .where(eq(users.id, id));
 
-        if (uniqueFavoriteFoods !== undefined) {
-            await tx.delete(userFavoriteFoods).where(eq(userFavoriteFoods.userId, id));
-
-            if (uniqueFavoriteFoods.length > 0) {
-                await tx.insert(userFavoriteFoods).values(
-                    uniqueFavoriteFoods.map((favoriteFood, index) => ({
-                        id: uuidv7(),
-                        userId: id,
-                        name: favoriteFood,
-                        position: index,
-                    })),
-                );
-            }
+        if (uniqueFavoriteFoodNames !== undefined) {
+            await replaceUserFavoriteFoods(tx, id, uniqueFavoriteFoodNames);
         }
 
-        if (uniqueHobbies !== undefined) {
-            await tx.delete(userHobbies).where(eq(userHobbies.userId, id));
-
-            if (uniqueHobbies.length > 0) {
-                await tx.insert(userHobbies).values(
-                    uniqueHobbies.map((hobby, index) => ({
-                        id: uuidv7(),
-                        userId: id,
-                        name: hobby.name,
-                        frequencyPerWeek: hobby.frequencyPerWeek,
-                        position: index,
-                    })),
-                );
-            }
+        if (uniqueHobbyValues !== undefined) {
+            await replaceUserHobbies(tx, id, uniqueHobbyValues);
         }
     });
 
     return findUserById(id);
 }
 
-export async function deleteUserById(id: string) {
+export async function deleteUserById(id: string): Promise<void> {
     const db = await getDb();
     await db.delete(users).where(eq(users.id, id));
 }

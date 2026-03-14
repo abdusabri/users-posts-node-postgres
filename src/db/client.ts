@@ -1,9 +1,12 @@
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import type { PgliteDatabase } from 'drizzle-orm/pglite';
 import path from 'path';
 import { Pool } from 'pg';
 import { env } from '../env';
 import * as schema from './schema';
+
+type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 type RuntimeDatabaseState = {
     kind: 'runtime';
@@ -100,7 +103,7 @@ async function getDatabaseState() {
     return databaseStatePromise;
 }
 
-export async function getDb() {
+export async function getDb(): Promise<Database> {
     const { db } = await getDatabaseState();
     return db;
 }
@@ -128,6 +131,8 @@ export async function resetDatabase() {
 
     await execute('delete from user_hobbies');
     await execute('delete from user_favorite_foods');
+    await execute('delete from hobbies');
+    await execute('delete from favorite_foods');
     await execute('delete from posts');
     await execute('delete from users');
 }
