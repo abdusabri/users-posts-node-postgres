@@ -1,7 +1,7 @@
-import { closeDatabase, ensureDatabaseSchema, resetDatabase } from '../../src/db/client';
+import { closeDatabase, migrateDatabase, resetDatabase } from '../../src/db/client';
 
 beforeAll(async () => {
-    await ensureDatabaseSchema();
+    await migrateDatabase();
     await resetDatabase();
 });
 

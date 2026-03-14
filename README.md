@@ -75,10 +75,10 @@ The helper starts PostgreSQL 18 on port `5432` by default.
 ### 4. Initialize the database schema
 
 ```bash
-npm run db:init
+npm run db:migrate
 ```
 
-This creates the required tables and indexes, including the PostgreSQL 18 `uuidv7()` defaults.
+This applies the generated Drizzle SQL migrations, including the PostgreSQL 18 `uuidv7()` defaults and indexes.
 
 ### 5. Start the API
 
@@ -90,17 +90,20 @@ Swagger UI is available at `http://localhost:<PORT>/api-docs`.
 
 ## Scripts
 
-| Script                   | Description                                           |
-| :----------------------- | :---------------------------------------------------- |
-| `npm start`              | Starts the server in development mode with `nodemon`. |
-| `npm run build`          | Compiles TypeScript and copies the Swagger spec.      |
-| `npm run start:prod`     | Starts the compiled server from `dist/index.js`.      |
-| `npm run postgres:start` | Starts the local PostgreSQL Docker container.         |
-| `npm run db:init`        | Creates the PostgreSQL schema and indexes.            |
-| `npm test`               | Runs the Jest test suite.                             |
-| `npm run type:check`     | Runs TypeScript type checking.                        |
-| `npm run format:check`   | Checks code formatting with Prettier.                 |
-| `npm run format:fix`     | Fixes code formatting with Prettier.                  |
+| Script                   | Description                                                    |
+| :----------------------- | :------------------------------------------------------------- |
+| `npm start`              | Starts the server in development mode with `nodemon`.          |
+| `npm run build`          | Compiles TypeScript and copies the Swagger spec.               |
+| `npm run start:prod`     | Starts the compiled server from `dist/index.js`.               |
+| `npm run postgres:start` | Starts the local PostgreSQL Docker container.                  |
+| `npm run db:generate`    | Generates a new Drizzle SQL migration from the schema.         |
+| `npm run db:migrate`     | Applies generated Drizzle migrations to the database.          |
+| `npm run db:reset-local` | Drops and recreates the configured local development database. |
+| `npm run db:init`        | Alias for `npm run db:migrate`.                                |
+| `npm test`               | Runs the Jest test suite.                                      |
+| `npm run type:check`     | Runs TypeScript type checking.                                 |
+| `npm run format:check`   | Checks code formatting with Prettier.                          |
+| `npm run format:fix`     | Fixes code formatting with Prettier.                           |
 
 ## Project Structure
 
@@ -120,11 +123,14 @@ src/
 
     db/
         client.ts     # PostgreSQL and test DB lifecycle helpers
-        init.ts       # Schema initialization entrypoint
+        init.ts       # Drizzle migration entrypoint
         schema.ts     # Drizzle table definitions
         models/       # API-facing data types
         queries/      # Drizzle select/insert/update/delete operations
         utils/        # UUID validation helper
+
+drizzle/             # Generated Drizzle SQL migrations and metadata
+drizzle.config.ts    # Drizzle migration configuration
 
 test/
     helpers/          # Shared test helpers
@@ -151,6 +157,15 @@ The test suite uses Jest with an in-memory PostgreSQL-compatible backend so the 
 ```bash
 npm test
 ```
+
+## Migration Workflow
+
+1. Update the schema in `src/db/schema.ts`.
+2. Generate a new migration with `npm run db:generate`.
+3. Apply migrations locally with `npm run db:migrate`.
+4. Run `npm test` and `npm run type:check`.
+
+To recreate your local development database automatically, run `npm run db:reset-local` and then `npm run db:migrate`. The reset command only runs when `DATABASE_URL` points to a local PostgreSQL host such as `localhost` or `127.0.0.1`.
 
 ## Tech Stack
 

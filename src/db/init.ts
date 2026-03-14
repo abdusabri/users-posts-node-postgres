@@ -1,11 +1,11 @@
 import { errorMessages } from '../constants-types';
-import { closeDatabase, ensureDatabaseSchema, initializeDatabase } from './client';
+import { closeDatabase, initializeDatabase, migrateDatabase } from './client';
 
 async function initializeSchema() {
     try {
         await initializeDatabase();
-        await ensureDatabaseSchema();
-        console.log('[database]: Schema is ready');
+        await migrateDatabase();
+        console.log('[database]: Migrations applied');
     } catch (error) {
         console.error(errorMessages.failedToConnectToDatabase, error);
         process.exitCode = 1;

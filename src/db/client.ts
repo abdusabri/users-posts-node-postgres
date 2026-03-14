@@ -1,16 +1,27 @@
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { PgliteDatabase } from 'drizzle-orm/pglite';
+import path from 'path';
 import { Pool } from 'pg';
 import { env } from '../env';
 import * as schema from './schema';
 
-type DatabaseClient = NodePgDatabase<typeof schema> | PgliteDatabase<typeof schema>;
-
-type DatabaseState = {
-    db: DatabaseClient;
+type RuntimeDatabaseState = {
+    kind: 'runtime';
+    db: NodePgDatabase<typeof schema>;
     close: () => Promise<void>;
     execute: (statement: string) => Promise<void>;
 };
+
+type TestDatabaseState = {
+    kind: 'test';
+    db: PgliteDatabase<typeof schema>;
+    close: () => Promise<void>;
+    execute: (statement: string) => Promise<void>;
+};
+
+type DatabaseState = RuntimeDatabaseState | TestDatabaseState;
+
+const migrationsFolder = path.resolve(process.cwd(), 'drizzle');
 
 let databaseStatePromise: Promise<DatabaseState> | undefined;
 
@@ -23,9 +34,28 @@ async function createTestDatabaseState(): Promise<DatabaseState> {
         import('@electric-sql/pglite'),
         import('drizzle-orm/pglite'),
     ]);
-    const client = new PGlite();
+    const extensionModulePath = path.resolve(
+        process.cwd(),
+        'node_modules/@electric-sql/pglite/dist/pg_uuidv7/index.cjs',
+    );
+    const { pg_uuidv7 } = require(extensionModulePath);
+    const client = await PGlite.create({
+        dataDir: 'memory://',
+        extensions: { pg_uuidv7 },
+    });
+
+    await client.exec('create extension if not exists pg_uuidv7');
+    await client.exec(`
+        create or replace function uuidv7()
+        returns uuid
+        language sql
+        as $$
+            select uuid_generate_v7();
+        $$
+    `);
 
     return {
+        kind: 'test',
         db: drizzlePglite(client, { schema }),
         execute: async (statement: string) => {
             await client.exec(statement);
@@ -49,6 +79,7 @@ function createRuntimeDatabaseState(): DatabaseState {
     });
 
     return {
+        kind: 'runtime',
         db: drizzle(pool, { schema }),
         execute: async (statement: string) => {
             await pool.query(statement);
@@ -79,62 +110,17 @@ export async function initializeDatabase() {
     await execute('select 1');
 }
 
-export async function ensureDatabaseSchema() {
-    const { execute } = await getDatabaseState();
-    const idDefault = isTestEnvironment() ? '' : ' default uuidv7()';
+export async function migrateDatabase() {
+    const databaseState = await getDatabaseState();
 
-    const statements = [
-        `
-            create table if not exists users (
-                id uuid primary key${idDefault},
-                name varchar(100) not null,
-                email varchar(320) not null unique,
-                password_hash text not null,
-                created_at timestamptz not null default now(),
-                updated_at timestamptz not null default now()
-            )
-        `,
-        `
-            create table if not exists posts (
-                id uuid primary key${idDefault},
-                title varchar(200) not null unique,
-                content text not null,
-                author_id uuid not null references users(id) on delete cascade,
-                created_at timestamptz not null default now(),
-                updated_at timestamptz not null default now()
-            )
-        `,
-        'create index if not exists posts_author_id_idx on posts(author_id)',
-        `
-            create table if not exists user_favorite_foods (
-                id uuid primary key${idDefault},
-                user_id uuid not null references users(id) on delete cascade,
-                name varchar(50) not null,
-                position integer not null,
-                created_at timestamptz not null default now(),
-                unique(user_id, name),
-                unique(user_id, position)
-            )
-        `,
-        'create index if not exists user_favorite_foods_user_id_idx on user_favorite_foods(user_id)',
-        `
-            create table if not exists user_hobbies (
-                id uuid primary key${idDefault},
-                user_id uuid not null references users(id) on delete cascade,
-                name varchar(100) not null,
-                frequency_per_week integer not null check (frequency_per_week >= 1),
-                position integer not null,
-                created_at timestamptz not null default now(),
-                unique(user_id, name),
-                unique(user_id, position)
-            )
-        `,
-        'create index if not exists user_hobbies_user_id_idx on user_hobbies(user_id)',
-    ];
-
-    for (const statement of statements) {
-        await execute(statement);
+    if (databaseState.kind === 'test') {
+        const { migrate } = await import('drizzle-orm/pglite/migrator');
+        await migrate(databaseState.db, { migrationsFolder });
+        return;
     }
+
+    const { migrate } = await import('drizzle-orm/node-postgres/migrator');
+    await migrate(databaseState.db, { migrationsFolder });
 }
 
 export async function resetDatabase() {

@@ -1,4 +1,5 @@
 import {
+    check,
     index,
     integer,
     pgTable,
@@ -90,5 +91,6 @@ export const userHobbies = pgTable(
         index('user_hobbies_user_id_idx').on(table.userId),
         unique('user_hobbies_user_id_name_unique').on(table.userId, table.name),
         unique('user_hobbies_user_id_position_unique').on(table.userId, table.position),
+        check('user_hobbies_frequency_per_week_check', sql`${table.frequencyPerWeek} >= 1`),
     ],
 );
