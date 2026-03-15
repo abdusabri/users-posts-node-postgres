@@ -3,6 +3,7 @@ module.exports = {
     verbose: true,
     preset: 'ts-jest',
     testEnvironment: 'node',
+    coverageProvider: 'v8',
     silent: false,
     testPathIgnorePatterns: ['/node_modules/', '/dist/'],
     globalSetup: '<rootDir>/test/setup/globalSetup.ts',
