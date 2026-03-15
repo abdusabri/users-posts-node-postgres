@@ -108,7 +108,7 @@ export async function getDb(): Promise<Database> {
     return db;
 }
 
-export async function initializeDatabase() {
+export async function verifyDatabaseConnection() {
     const { execute } = await getDatabaseState();
     await execute('select 1');
 }
@@ -124,17 +124,6 @@ export async function migrateDatabase() {
 
     const { migrate } = await import('drizzle-orm/node-postgres/migrator');
     await migrate(databaseState.db, { migrationsFolder });
-}
-
-export async function resetDatabase() {
-    const { execute } = await getDatabaseState();
-
-    await execute('delete from user_hobbies');
-    await execute('delete from user_favorite_foods');
-    await execute('delete from hobbies');
-    await execute('delete from favorite_foods');
-    await execute('delete from posts');
-    await execute('delete from users');
 }
 
 export async function closeDatabase() {

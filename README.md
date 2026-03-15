@@ -99,7 +99,6 @@ Swagger UI is available at `http://localhost:<PORT>/api-docs`.
 | `npm run db:generate`    | Generates a new Drizzle SQL migration from the schema.         |
 | `npm run db:migrate`     | Applies generated Drizzle migrations to the database.          |
 | `npm run db:reset-local` | Drops and recreates the configured local development database. |
-| `npm run db:init`        | Alias for `npm run db:migrate`.                                |
 | `npm test`               | Runs the Jest test suite.                                      |
 | `npm run type:check`     | Runs TypeScript type checking.                                 |
 | `npm run format:check`   | Checks code formatting with Prettier.                          |
@@ -122,9 +121,11 @@ src/
     routes/           # Express routers
 
     db/
-        client.ts     # PostgreSQL and test DB lifecycle helpers
-        init.ts       # Drizzle migration entrypoint
+        client.ts     # Shared database connection, connection checks, and migration helpers
+        init.ts       # Migration entrypoint used by `npm run db:migrate`
+        reset-local.ts # Local-only admin script that drops and recreates the configured database
         schema.ts     # Drizzle table definitions
+        test-utils.ts # Test-only helpers for clearing the in-memory database between Jest cases
         models/       # API-facing data types
         queries/      # Drizzle select/insert/update/delete operations
         utils/        # UUID validation helper
@@ -152,7 +153,10 @@ scripts/
 
 ## Testing
 
-The test suite uses Jest with an in-memory PostgreSQL-compatible backend so the repository does not need Docker just to run tests.
+The test suite uses Jest with an in-memory PostgreSQL-compatible backend so the repository does not need Docker just to run tests. Test cleanup is separate from local development reset behavior:
+
+-   `src/db/test-utils.ts` truncates tables inside the in-memory test database between test cases.
+-   `src/db/reset-local.ts` drops and recreates a real local PostgreSQL database, and refuses to run against non-local hosts.
 
 ```bash
 npm test
@@ -167,7 +171,9 @@ npm test
 
 Never hand-edit files in `drizzle/`. Treat them as generated artifacts and regenerate them from the schema whenever the model changes.
 
-To recreate your local development database automatically, run `npm run db:reset-local` and then `npm run db:migrate`. The reset command only runs when `DATABASE_URL` points to a local PostgreSQL host such as `localhost` or `127.0.0.1`.
+To recreate your local development database from scratch, run `npm run db:reset-local` and then `npm run db:migrate`. The reset command only runs when `DATABASE_URL` points to a local PostgreSQL host such as `localhost` or `127.0.0.1`.
+
+`src/db/client.ts` no longer contains data-reset helpers because row-level cleanup is only needed in tests. Its responsibilities are now limited to opening the active database, verifying connectivity, applying migrations, and closing the database cleanly.
 
 ## Tech Stack
 

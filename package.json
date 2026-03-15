@@ -13,7 +13,6 @@
         "db:generate": "drizzle-kit generate",
         "db:migrate": "ts-node src/db/init.ts",
         "db:reset-local": "ts-node src/db/reset-local.ts",
-        "db:init": "npm run db:migrate",
         "type:check": "tsc --noEmit",
         "format:check": "prettier --check .",
         "format:fix": "prettier --write ."

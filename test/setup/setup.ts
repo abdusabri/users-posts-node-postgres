@@ -1,12 +1,13 @@
-import { closeDatabase, migrateDatabase, resetDatabase } from '../../src/db/client';
+import { closeDatabase, migrateDatabase } from '../../src/db/client';
+import { resetTestDatabase } from '../../src/db/test-utils';
 
 beforeAll(async () => {
     await migrateDatabase();
-    await resetDatabase();
+    await resetTestDatabase();
 });
 
 beforeEach(async () => {
-    await resetDatabase();
+    await resetTestDatabase();
 });
 
 afterAll(async () => {

@@ -1,11 +1,11 @@
 import { app } from './app';
-import { closeDatabase, initializeDatabase } from './db/client';
+import { closeDatabase, verifyDatabaseConnection } from './db/client';
 import { errorMessages } from './constants-types';
 import { env } from './env';
 
 async function start() {
     try {
-        await initializeDatabase();
+        await verifyDatabaseConnection();
         const server = app.listen(env.PORT, () => {
             console.log(`[server]: Server is running at http://localhost:${env.PORT}`);
         });

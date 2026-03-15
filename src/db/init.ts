@@ -1,9 +1,9 @@
 import { errorMessages } from '../constants-types';
-import { closeDatabase, initializeDatabase, migrateDatabase } from './client';
+import { closeDatabase, migrateDatabase, verifyDatabaseConnection } from './client';
 
 async function initializeSchema() {
     try {
-        await initializeDatabase();
+        await verifyDatabaseConnection();
         await migrateDatabase();
         console.log('[database]: Migrations applied');
     } catch (error) {
