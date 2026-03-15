@@ -1,5 +1,4 @@
 import { eq } from 'drizzle-orm';
-import { uuidv7 } from 'uuidv7';
 import { getDb } from '../client';
 import type { IPost } from '../models/post-model';
 import { posts, type PostRow } from '../schema';
@@ -39,10 +38,7 @@ export async function createNewPost(
     authorId: string,
 ): Promise<IPost> {
     const db = await getDb();
-    const [post] = await db
-        .insert(posts)
-        .values({ id: uuidv7(), title, content, authorId })
-        .returning();
+    const [post] = await db.insert(posts).values({ title, content, authorId }).returning();
 
     return mapPost(post);
 }

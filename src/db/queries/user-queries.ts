@@ -1,7 +1,6 @@
 import { asc, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT, PgTransaction } from 'drizzle-orm/pg-core';
 import { SORT_ORDER_ASC, type SortOrder } from '../../constants-types';
-import { uuidv7 } from 'uuidv7';
 import { getDb } from '../client';
 import type { IPost } from '../models/post-model';
 import type { IHobby, IUser, IUserWithPassword } from '../models/user-model';
@@ -80,7 +79,7 @@ async function ensureFavoriteFoodRows(
 
     await executor
         .insert(favoriteFoods)
-        .values(names.map((name) => ({ id: uuidv7(), name })))
+        .values(names.map((name) => ({ name })))
         .onConflictDoNothing({ target: favoriteFoods.name });
 
     return executor.select().from(favoriteFoods).where(inArray(favoriteFoods.name, names));
@@ -98,7 +97,7 @@ async function ensureHobbyRows(
 
     await executor
         .insert(hobbies)
-        .values(hobbyNames.map((name) => ({ id: uuidv7(), name })))
+        .values(hobbyNames.map((name) => ({ name })))
         .onConflictDoNothing({ target: hobbies.name });
 
     return executor.select().from(hobbies).where(inArray(hobbies.name, hobbyNames));
@@ -122,7 +121,6 @@ async function replaceUserFavoriteFoods(
 
     await executor.insert(userFavoriteFoods).values(
         names.map((name, index) => ({
-            id: uuidv7(),
             userId,
             favoriteFoodId: getRequiredId(favoriteFoodIdsByName, name, 'Favorite food'),
             position: index,
@@ -146,7 +144,6 @@ async function replaceUserHobbies(
 
     await executor.insert(userHobbies).values(
         hobbyValues.map((hobby, index) => ({
-            id: uuidv7(),
             userId,
             hobbyId: getRequiredId(hobbyIdsByName, hobby.name, 'Hobby'),
             frequencyPerWeek: hobby.frequencyPerWeek,
@@ -297,10 +294,7 @@ export async function createNewUser(
     const uniqueHobbyValues = getUniqueHobbies(hobbies) ?? [];
 
     const [createdUser] = await db.transaction(async (tx) => {
-        const [user] = await tx
-            .insert(users)
-            .values({ id: uuidv7(), name, email, passwordHash })
-            .returning();
+        const [user] = await tx.insert(users).values({ name, email, passwordHash }).returning();
 
         await replaceUserFavoriteFoods(tx, user.id, uniqueFavoriteFoodNames);
         await replaceUserHobbies(tx, user.id, uniqueHobbyValues);
