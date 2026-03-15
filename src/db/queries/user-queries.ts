@@ -1,9 +1,14 @@
 import { asc, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT, PgTransaction } from 'drizzle-orm/pg-core';
-import { SORT_ORDER_ASC, type SortOrder } from '../../constants-types';
+import {
+    SORT_ORDER_ASC,
+    type IHobby,
+    type IPost,
+    type IUser,
+    type IUserWithPassword,
+    type SortOrder,
+} from '../../constants-types';
 import { getDb } from '../client';
-import type { IPost } from '../models/post-model';
-import type { IHobby, IUser, IUserWithPassword } from '../models/user-model';
 import * as dbSchema from '../schema';
 import {
     favoriteFoods,

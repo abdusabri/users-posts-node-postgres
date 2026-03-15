@@ -1,35 +1,36 @@
 import { eq } from 'drizzle-orm';
 import { getDb } from '../client';
-import type { IPost } from '../models/post-model';
-import { posts, type PostRow } from '../schema';
+import type { IPost } from '../../constants-types';
+import { posts } from '../schema';
 
-function mapPost(post: PostRow): IPost {
-    return {
-        id: post.id,
-        title: post.title,
-        content: post.content,
-        author: post.authorId,
-        createdAt: post.createdAt,
-        updatedAt: post.updatedAt,
-    };
-}
+const postSelection = {
+    id: posts.id,
+    title: posts.title,
+    content: posts.content,
+    author: posts.authorId,
+    createdAt: posts.createdAt,
+    updatedAt: posts.updatedAt,
+};
 
 export async function findPostByTitle(title: string): Promise<IPost | null> {
     const db = await getDb();
-    const [post] = await db.select().from(posts).where(eq(posts.title, title)).limit(1);
-    return post ? mapPost(post) : null;
+    const [post] = await db
+        .select(postSelection)
+        .from(posts)
+        .where(eq(posts.title, title))
+        .limit(1);
+    return post ?? null;
 }
 
 export async function findPosts(): Promise<IPost[]> {
     const db = await getDb();
-    const rows = await db.select().from(posts);
-    return rows.map(mapPost);
+    return db.select(postSelection).from(posts);
 }
 
 export async function findPostById(id: string): Promise<IPost | null> {
     const db = await getDb();
-    const [post] = await db.select().from(posts).where(eq(posts.id, id)).limit(1);
-    return post ? mapPost(post) : null;
+    const [post] = await db.select(postSelection).from(posts).where(eq(posts.id, id)).limit(1);
+    return post ?? null;
 }
 
 export async function createNewPost(
@@ -38,9 +39,12 @@ export async function createNewPost(
     authorId: string,
 ): Promise<IPost> {
     const db = await getDb();
-    const [post] = await db.insert(posts).values({ title, content, authorId }).returning();
+    const [post] = await db
+        .insert(posts)
+        .values({ title, content, authorId })
+        .returning(postSelection);
 
-    return mapPost(post);
+    return post;
 }
 
 export async function updatePostById(
@@ -53,9 +57,9 @@ export async function updatePostById(
         .update(posts)
         .set({ title, content, updatedAt: new Date() })
         .where(eq(posts.id, id))
-        .returning();
+        .returning(postSelection);
 
-    return post ? mapPost(post) : null;
+    return post ?? null;
 }
 
 export async function deletePostById(id: string): Promise<void> {
