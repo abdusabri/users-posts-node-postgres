@@ -14,6 +14,7 @@ import {
     FAVORITE_FOOD_MAX_LENGTH,
     HOBBY_NAME_MAX_LENGTH,
     POST_TITLE_MAX_LENGTH,
+    USER_EMAIL_MAX_LENGTH,
     USER_NAME_MAX_LENGTH,
 } from '../constants-types';
 
@@ -22,7 +23,7 @@ export const users = pgTable('users', {
         .primaryKey()
         .default(sql`uuidv7()`),
     name: varchar('name', { length: USER_NAME_MAX_LENGTH }).notNull(),
-    email: varchar('email', { length: 320 }).notNull().unique(),
+    email: varchar('email', { length: USER_EMAIL_MAX_LENGTH }).notNull().unique(),
     passwordHash: text('password_hash').notNull(),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),

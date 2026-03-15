@@ -15,6 +15,13 @@
       "when": 1773508688055,
       "tag": "0001_normalize_user_preference_lookups",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1773584282239,
+      "tag": "0002_reduce_user_email_length",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 export const NAME_MIN_LENGTH = 3;
 export const USER_NAME_MAX_LENGTH = 100;
+export const USER_EMAIL_MAX_LENGTH = 250;
 export const FAVORITE_FOOD_MIN_LENGTH = 3;
 export const FAVORITE_FOOD_MAX_LENGTH = 50;
 export const HOBBY_NAME_MIN_LENGTH = 3;
