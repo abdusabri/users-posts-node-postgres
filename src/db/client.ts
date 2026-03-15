@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import type { PgliteDatabase } from 'drizzle-orm/pglite';
@@ -8,18 +9,22 @@ import * as schema from './schema';
 
 type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
-type RuntimeDatabaseState = {
-    kind: 'runtime';
-    db: NodePgDatabase<typeof schema>;
-    close: () => Promise<void>;
-    execute: (statement: string) => Promise<void>;
+type TestDatabaseClient = {
+    exec: (statement: string) => Promise<unknown>;
 };
 
-type TestDatabaseState = {
+type BaseDatabaseState = {
+    close: () => Promise<void>;
+};
+
+type RuntimeDatabaseState = BaseDatabaseState & {
+    kind: 'runtime';
+    db: NodePgDatabase<typeof schema>;
+};
+
+type TestDatabaseState = BaseDatabaseState & {
     kind: 'test';
     db: PgliteDatabase<typeof schema>;
-    close: () => Promise<void>;
-    execute: (statement: string) => Promise<void>;
 };
 
 type DatabaseState = RuntimeDatabaseState | TestDatabaseState;
@@ -32,21 +37,14 @@ function isTestEnvironment() {
     return process.env.NODE_ENV === 'test';
 }
 
-async function createTestDatabaseState(): Promise<DatabaseState> {
-    const [{ PGlite }, { drizzle: drizzlePglite }] = await Promise.all([
-        import('@electric-sql/pglite'),
-        import('drizzle-orm/pglite'),
-    ]);
-    const extensionModulePath = path.resolve(
+function getPgliteUuidExtensionPath() {
+    return path.resolve(
         process.cwd(),
         'node_modules/@electric-sql/pglite/dist/pg_uuidv7/index.cjs',
     );
-    const { pg_uuidv7 } = require(extensionModulePath);
-    const client = await PGlite.create({
-        dataDir: 'memory://',
-        extensions: { pg_uuidv7 },
-    });
+}
 
+async function configureTestDatabase(client: TestDatabaseClient) {
     await client.exec('create extension if not exists pg_uuidv7');
     await client.exec(`
         create or replace function uuidv7()
@@ -56,13 +54,33 @@ async function createTestDatabaseState(): Promise<DatabaseState> {
             select uuid_generate_v7();
         $$
     `);
+}
+
+async function createDatabaseState() {
+    if (isTestEnvironment()) {
+        return createTestDatabaseState();
+    }
+
+    return createRuntimeDatabaseState();
+}
+
+async function createTestDatabaseState(): Promise<DatabaseState> {
+    const [{ PGlite }, { drizzle: drizzlePglite }] = await Promise.all([
+        import('@electric-sql/pglite'),
+        import('drizzle-orm/pglite'),
+    ]);
+    const extensionModulePath = getPgliteUuidExtensionPath();
+    const { pg_uuidv7 } = require(extensionModulePath);
+    const client = await PGlite.create({
+        dataDir: 'memory://',
+        extensions: { pg_uuidv7 },
+    });
+
+    await configureTestDatabase(client);
 
     return {
         kind: 'test',
         db: drizzlePglite(client, { schema }),
-        execute: async (statement: string) => {
-            await client.exec(statement);
-        },
         close: async () => {
             await client.close();
         },
@@ -84,20 +102,15 @@ function createRuntimeDatabaseState(): DatabaseState {
     return {
         kind: 'runtime',
         db: drizzle(pool, { schema }),
-        execute: async (statement: string) => {
-            await pool.query(statement);
-        },
         close: async () => {
             await pool.end();
         },
     };
 }
 
-async function getDatabaseState() {
+async function getDatabaseState(): Promise<DatabaseState> {
     if (!databaseStatePromise) {
-        databaseStatePromise = isTestEnvironment()
-            ? createTestDatabaseState()
-            : Promise.resolve(createRuntimeDatabaseState());
+        databaseStatePromise = createDatabaseState();
     }
 
     return databaseStatePromise;
@@ -109,8 +122,8 @@ export async function getDb(): Promise<Database> {
 }
 
 export async function verifyDatabaseConnection() {
-    const { execute } = await getDatabaseState();
-    await execute('select 1');
+    const db = await getDb();
+    await db.execute(sql`select 1`);
 }
 
 export async function migrateDatabase() {
