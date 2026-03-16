@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import { toAuthenticatedRequest } from '../auth/authenticated-request';
 import { hashPassword } from '../auth/password';
 import { ConflictError, ForbiddenError, NotFoundError } from '../errors/api-errors';

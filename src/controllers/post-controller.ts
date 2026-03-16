@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import { toAuthenticatedRequest } from '../auth/authenticated-request';
 import { errorMessages } from '../constants-types';
 import { ConflictError, ForbiddenError, NotFoundError } from '../errors/api-errors';
@@ -13,10 +13,10 @@ import {
 } from '../db/queries/post-queries';
 
 function isPostOwnedByAuthenticatedUser(
-    authorId: { toString(): string },
+    authorId: string,
     authenticatedUserId: string,
 ) {
-    return authorId.toString() === authenticatedUserId;
+    return authorId === authenticatedUserId;
 }
 
 export async function createPost(req: Request, res: Response, next: NextFunction) {
