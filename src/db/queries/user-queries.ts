@@ -257,24 +257,14 @@ function mapUserWithPassword(record: UserRecordWithRelations): IUserWithPassword
 
 export async function findUserByEmail(email: string): Promise<IUser | null> {
     const user = await findUserRecordByEmail(email);
-
-    if (!user) {
-        return null;
-    }
-
-    return mapUser(user);
+    return user ? mapUser(user) : null;
 }
 
 export async function findUserByEmailWithPassword(
     email: string,
 ): Promise<IUserWithPassword | null> {
     const user = await findUserRecordByEmail(email);
-
-    if (!user) {
-        return null;
-    }
-
-    return mapUserWithPassword(user);
+    return user ? mapUserWithPassword(user) : null;
 }
 
 export async function createNewUser(
@@ -288,7 +278,7 @@ export async function createNewUser(
     const dedupedFavoriteFoodNames = dedupeFavoriteFoodNames(favoriteFoods) ?? [];
     const dedupedHobbyValues = dedupeHobbiesByName(hobbies) ?? [];
 
-    const [createdUser] = await db.transaction(async (tx) => {
+    const createdUser = await db.transaction(async (tx) => {
         const [user] = await tx.insert(users).values({ name, email, passwordHash }).returning();
 
         if (dedupedFavoriteFoodNames.length > 0) {
@@ -299,7 +289,7 @@ export async function createNewUser(
             await insertUserHobbyLinks(tx, user.id, dedupedHobbyValues);
         }
 
-        return [user];
+        return user;
     });
 
     const user = await findUserById(createdUser.id);
@@ -313,12 +303,7 @@ export async function findUsers(sortOrder?: SortOrder, search?: string): Promise
 
 export async function findUserById(id: string): Promise<IUser | null> {
     const user = await findUserRecordById(id);
-
-    if (!user) {
-        return null;
-    }
-
-    return mapUser(user);
+    return user ? mapUser(user) : null;
 }
 
 export async function updateUserById(id: string, updates: UpdateUserInput): Promise<IUser | null> {

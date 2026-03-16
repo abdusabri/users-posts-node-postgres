@@ -12,10 +12,7 @@ import {
     updatePostById,
 } from '../db/queries/post-queries';
 
-function isPostOwnedByAuthenticatedUser(
-    authorId: string,
-    authenticatedUserId: string,
-) {
+function isPostOwnedByAuthenticatedUser(authorId: string, authenticatedUserId: string) {
     return authorId === authenticatedUserId;
 }
 
