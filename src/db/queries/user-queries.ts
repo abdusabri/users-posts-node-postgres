@@ -105,7 +105,7 @@ async function insertUserFavoriteFoodLinks(
     executor: DatabaseExecutor,
     userId: string,
     favoriteFoodNames: string[],
-): Promise<void> {
+) {
     if (favoriteFoodNames.length === 0) {
         return;
     }
@@ -126,7 +126,7 @@ async function replaceUserFavoriteFoodLinks(
     executor: DatabaseExecutor,
     userId: string,
     favoriteFoodNames: string[],
-): Promise<void> {
+) {
     await executor.delete(userFavoriteFoods).where(eq(userFavoriteFoods.userId, userId));
 
     await insertUserFavoriteFoodLinks(executor, userId, favoriteFoodNames);
@@ -136,7 +136,7 @@ async function insertUserHobbyLinks(
     executor: DatabaseExecutor,
     userId: string,
     hobbyValues: IHobby[],
-): Promise<void> {
+) {
     if (hobbyValues.length === 0) {
         return;
     }
@@ -158,7 +158,7 @@ async function replaceUserHobbyLinks(
     executor: DatabaseExecutor,
     userId: string,
     hobbyValues: IHobby[],
-): Promise<void> {
+) {
     await executor.delete(userHobbies).where(eq(userHobbies.userId, userId));
 
     await insertUserHobbyLinks(executor, userId, hobbyValues);
@@ -332,7 +332,7 @@ export async function updateUserById(id: string, updates: UpdateUserInput): Prom
     return findUserById(id);
 }
 
-export async function deleteUserById(id: string): Promise<void> {
+export async function deleteUserById(id: string) {
     const db = await getDb();
     await db.delete(users).where(eq(users.id, id));
 }
