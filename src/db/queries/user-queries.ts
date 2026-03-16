@@ -58,19 +58,36 @@ function getRequiredId(idsByName: Map<string, string>, name: string, entityName:
     return id;
 }
 
-async function upsertFavoriteFoodRows(
+function getIdsByName<TNamedRow extends { id: string; name: string }>(
+    namedRows: readonly TNamedRow[],
+) {
+    return new Map(namedRows.map((namedRow) => [namedRow.name, namedRow.id]));
+}
+
+async function upsertNamedRows(
     executor: DatabaseExecutor,
-    favoriteFoodNames: string[],
-): Promise<FavoriteFoodRow[]> {
-    if (favoriteFoodNames.length === 0) {
+    table: typeof favoriteFoods,
+    names: string[],
+): Promise<FavoriteFoodRow[]>;
+async function upsertNamedRows(
+    executor: DatabaseExecutor,
+    table: typeof hobbies,
+    names: string[],
+): Promise<HobbyRow[]>;
+async function upsertNamedRows(
+    executor: DatabaseExecutor,
+    table: typeof favoriteFoods | typeof hobbies,
+    names: string[],
+): Promise<FavoriteFoodRow[] | HobbyRow[]> {
+    if (names.length === 0) {
         return [];
     }
 
     return executor
-        .insert(favoriteFoods)
-        .values(favoriteFoodNames.map((favoriteFoodName) => ({ name: favoriteFoodName })))
+        .insert(table)
+        .values(names.map((name) => ({ name })))
         .onConflictDoUpdate({
-            target: favoriteFoods.name,
+            target: table.name,
             set: {
                 name: sql`excluded.name`,
             },
@@ -82,22 +99,16 @@ async function upsertHobbyRows(
     executor: DatabaseExecutor,
     hobbyValues: IHobby[],
 ): Promise<HobbyRow[]> {
-    if (hobbyValues.length === 0) {
-        return [];
-    }
-
     const hobbyNames = hobbyValues.map(({ name }) => name);
 
-    return executor
-        .insert(hobbies)
-        .values(hobbyNames.map((name) => ({ name })))
-        .onConflictDoUpdate({
-            target: hobbies.name,
-            set: {
-                name: sql`excluded.name`,
-            },
-        })
-        .returning();
+    return upsertNamedRows(executor, hobbies, hobbyNames);
+}
+
+async function upsertFavoriteFoodRows(
+    executor: DatabaseExecutor,
+    favoriteFoodNames: string[],
+): Promise<FavoriteFoodRow[]> {
+    return upsertNamedRows(executor, favoriteFoods, favoriteFoodNames);
 }
 
 async function insertUserFavoriteFoodLinks(
@@ -110,9 +121,7 @@ async function insertUserFavoriteFoodLinks(
     }
 
     const favoriteFoodRows = await upsertFavoriteFoodRows(executor, favoriteFoodNames);
-    const favoriteFoodIdsByName = new Map(
-        favoriteFoodRows.map((favoriteFood) => [favoriteFood.name, favoriteFood.id]),
-    );
+    const favoriteFoodIdsByName = getIdsByName(favoriteFoodRows);
 
     await executor.insert(userFavoriteFoods).values(
         favoriteFoodNames.map((favoriteFoodName, index) => ({
@@ -143,7 +152,7 @@ async function insertUserHobbyLinks(
     }
 
     const hobbyRows = await upsertHobbyRows(executor, hobbyValues);
-    const hobbyIdsByName = new Map(hobbyRows.map((hobby) => [hobby.name, hobby.id]));
+    const hobbyIdsByName = getIdsByName(hobbyRows);
 
     await executor.insert(userHobbies).values(
         hobbyValues.map((hobby, index) => ({
