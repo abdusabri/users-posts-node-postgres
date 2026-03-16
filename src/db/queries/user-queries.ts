@@ -48,16 +48,6 @@ function dedupeHobbiesByName(hobbyValues?: IHobby[]) {
     return getUniqueValues(hobbyValues, ({ name }) => name);
 }
 
-function getRequiredId(idsByName: Map<string, string>, name: string, entityName: string) {
-    const id = idsByName.get(name);
-
-    if (!id) {
-        throw new Error(`${entityName} \"${name}\" is missing after synchronization`);
-    }
-
-    return id;
-}
-
 function getIdsByName<TNamedRow extends { id: string; name: string }>(
     namedRows: readonly TNamedRow[],
 ) {
@@ -126,7 +116,7 @@ async function insertUserFavoriteFoodLinks(
     await executor.insert(userFavoriteFoods).values(
         favoriteFoodNames.map((favoriteFoodName, index) => ({
             userId,
-            favoriteFoodId: getRequiredId(favoriteFoodIdsByName, favoriteFoodName, 'Favorite food'),
+            favoriteFoodId: favoriteFoodIdsByName.get(favoriteFoodName),
             position: index,
         })),
     );
@@ -157,7 +147,7 @@ async function insertUserHobbyLinks(
     await executor.insert(userHobbies).values(
         hobbyValues.map((hobby, index) => ({
             userId,
-            hobbyId: getRequiredId(hobbyIdsByName, hobby.name, 'Hobby'),
+            hobbyId: hobbyIdsByName.get(hobby.name),
             frequencyPerWeek: hobby.frequencyPerWeek,
             position: index,
         })),
