@@ -150,6 +150,8 @@ scripts/
 -   Users still embed `favoriteFoods`, `hobbies`, and `posts` in API responses
 -   User and post lookups now validate UUIDs instead of MongoDB ObjectIds
 -   Favorite foods and hobbies are stored through lookup tables with globally unique names while preserving each user's input order
+-   Duplicate favorite food names are deduplicated by exact value while keeping the first occurrence
+-   Duplicate hobby names are deduplicated by name while keeping the first occurrence, including that first hobby's `frequencyPerWeek` value
 
 ## Testing
 

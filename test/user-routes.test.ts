@@ -58,6 +58,69 @@ describe('User routes', () => {
             expect(createdUser?.hobbies).toMatchObject(payload.hobbies);
         });
 
+        it('deduplicates favorite foods during user creation', async () => {
+            const payload = {
+                name: 'Jane Duplicate Foodie',
+                email: 'jane-duplicate-foodie@example.com',
+                password: 'password123',
+                favoriteFoods: ['Pizza', 'Pizza', 'Pasta'],
+            };
+
+            const response = await request(app).post('/users').send(payload).expect(201);
+
+            expect(response.body.favoriteFoods).toEqual(['Pizza', 'Pasta']);
+
+            const createdUser = await findUserById(response.body.id);
+            expect(createdUser?.favoriteFoods).toEqual(['Pizza', 'Pasta']);
+        });
+
+        it('deduplicates hobbies during user creation', async () => {
+            const payload = {
+                name: 'Jane Duplicate Hobbyist',
+                email: 'jane-duplicate-hobbyist@example.com',
+                password: 'password123',
+                hobbies: [
+                    {
+                        name: 'Running',
+                        frequencyPerWeek: 4,
+                    },
+                    {
+                        name: 'Running',
+                        frequencyPerWeek: 7,
+                    },
+                    {
+                        name: 'Reading',
+                        frequencyPerWeek: 2,
+                    },
+                ],
+            };
+
+            const response = await request(app).post('/users').send(payload).expect(201);
+
+            expect(response.body.hobbies).toMatchObject([
+                {
+                    name: 'Running',
+                    frequencyPerWeek: 4,
+                },
+                {
+                    name: 'Reading',
+                    frequencyPerWeek: 2,
+                },
+            ]);
+
+            const createdUser = await findUserById(response.body.id);
+            expect(createdUser?.hobbies).toMatchObject([
+                {
+                    name: 'Running',
+                    frequencyPerWeek: 4,
+                },
+                {
+                    name: 'Reading',
+                    frequencyPerWeek: 2,
+                },
+            ]);
+        });
+
         it('reuses canonical favorite food and hobby rows across users', async () => {
             await createPersistedUser({
                 name: 'Shared One',
@@ -309,6 +372,75 @@ describe('User routes', () => {
             const updatedUser = await findUserById(userId);
             expect(updatedUser?.favoriteFoods).toEqual(payload.favoriteFoods);
             expect(updatedUser?.hobbies).toMatchObject(payload.hobbies);
+        });
+
+        it('deduplicates favorite foods during user updates', async () => {
+            const { token, userId } = await createAuthenticatedUser({
+                name: 'Profile Duplicate Update',
+                email: 'profile-duplicate-update@example.com',
+            });
+
+            const response = await request(app)
+                .patch(`/users/${userId}`)
+                .set('Authorization', `Bearer ${token}`)
+                .send({ favoriteFoods: ['Sushi', 'Sushi', 'Tacos'] })
+                .expect(200);
+
+            expect(response.body.favoriteFoods).toEqual(['Sushi', 'Tacos']);
+
+            const updatedUser = await findUserById(userId);
+            expect(updatedUser?.favoriteFoods).toEqual(['Sushi', 'Tacos']);
+        });
+
+        it('deduplicates hobbies during user updates', async () => {
+            const { token, userId } = await createAuthenticatedUser({
+                name: 'Profile Duplicate Hobby Update',
+                email: 'profile-duplicate-hobby-update@example.com',
+            });
+
+            const response = await request(app)
+                .patch(`/users/${userId}`)
+                .set('Authorization', `Bearer ${token}`)
+                .send({
+                    hobbies: [
+                        {
+                            name: 'Cycling',
+                            frequencyPerWeek: 3,
+                        },
+                        {
+                            name: 'Cycling',
+                            frequencyPerWeek: 5,
+                        },
+                        {
+                            name: 'Reading',
+                            frequencyPerWeek: 7,
+                        },
+                    ],
+                })
+                .expect(200);
+
+            expect(response.body.hobbies).toMatchObject([
+                {
+                    name: 'Cycling',
+                    frequencyPerWeek: 3,
+                },
+                {
+                    name: 'Reading',
+                    frequencyPerWeek: 7,
+                },
+            ]);
+
+            const updatedUser = await findUserById(userId);
+            expect(updatedUser?.hobbies).toMatchObject([
+                {
+                    name: 'Cycling',
+                    frequencyPerWeek: 3,
+                },
+                {
+                    name: 'Reading',
+                    frequencyPerWeek: 7,
+                },
+            ]);
         });
 
         it('rejects patch requests with no update fields', async () => {
