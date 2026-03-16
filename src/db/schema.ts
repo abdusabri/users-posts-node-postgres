@@ -173,3 +173,16 @@ export type UserFavoriteFoodRow = typeof userFavoriteFoods.$inferSelect;
 export type NewUserFavoriteFoodRow = typeof userFavoriteFoods.$inferInsert;
 export type UserHobbyRow = typeof userHobbies.$inferSelect;
 export type NewUserHobbyRow = typeof userHobbies.$inferInsert;
+export type UserWithRelations = UserRow & {
+    posts: PostRow[];
+    favoriteFoodLinks: Array<
+        UserFavoriteFoodRow & {
+            favoriteFood: FavoriteFoodRow;
+        }
+    >;
+    hobbyLinks: Array<
+        UserHobbyRow & {
+            hobby: HobbyRow;
+        }
+    >;
+};

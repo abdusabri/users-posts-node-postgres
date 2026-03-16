@@ -1,67 +1,66 @@
 import { asc, desc, eq, ilike, inArray, or } from 'drizzle-orm';
-import type { PgDatabase, PgQueryResultHKT, PgTransaction } from 'drizzle-orm/pg-core';
 import {
     SORT_ORDER_ASC,
     type IHobby,
-    type IPost,
     type IUser,
     type IUserWithPassword,
     type SortOrder,
+    type UpdateUserInput,
 } from '../../constants-types';
 import { getDb } from '../client';
-import * as dbSchema from '../schema';
 import {
     favoriteFoods,
     hobbies,
-    posts,
     type FavoriteFoodRow,
     type HobbyRow,
-    type UserRow,
+    type UserWithRelations,
     userFavoriteFoods,
     userHobbies,
     users,
 } from '../schema';
+import type { DatabaseExecutor } from '../types';
 
-type UpdateUserInput = {
-    name?: string;
-    favoriteFoods?: string[];
-    hobbies?: IHobby[];
-};
+const userRelations = {
+    posts: true,
+    favoriteFoodLinks: {
+        with: {
+            favoriteFood: true,
+        },
+    },
+    hobbyLinks: {
+        with: {
+            hobby: true,
+        },
+    },
+} as const;
 
-type DatabaseExecutor =
-    | PgDatabase<PgQueryResultHKT, typeof dbSchema>
-    | PgTransaction<PgQueryResultHKT, typeof dbSchema>;
-
-function getUniqueFavoriteFoods(favoriteFoods?: string[]) {
-    if (!favoriteFoods) {
+function getUniqueValues<TValue>(
+    values: readonly TValue[] | undefined,
+    getKey: (value: TValue) => string,
+) {
+    if (!values) {
         return undefined;
     }
 
-    const favoriteFoodsByName = new Map<string, string>();
+    const uniqueValuesByKey = new Map<string, TValue>();
 
-    favoriteFoods.forEach((favoriteFood) => {
-        if (!favoriteFoodsByName.has(favoriteFood)) {
-            favoriteFoodsByName.set(favoriteFood, favoriteFood);
+    values.forEach((value) => {
+        const key = getKey(value);
+
+        if (!uniqueValuesByKey.has(key)) {
+            uniqueValuesByKey.set(key, value);
         }
     });
 
-    return [...favoriteFoodsByName.values()];
+    return [...uniqueValuesByKey.values()];
+}
+
+function getUniqueFavoriteFoods(favoriteFoods?: string[]) {
+    return getUniqueValues(favoriteFoods, (favoriteFood) => favoriteFood);
 }
 
 function getUniqueHobbies(hobbies?: IHobby[]) {
-    if (!hobbies) {
-        return undefined;
-    }
-
-    const hobbiesByName = new Map<string, IHobby>();
-
-    hobbies.forEach((hobby) => {
-        if (!hobbiesByName.has(hobby.name)) {
-            hobbiesByName.set(hobby.name, hobby);
-        }
-    });
-
-    return [...hobbiesByName.values()];
+    return getUniqueValues(hobbies, ({ name }) => name);
 }
 
 function getRequiredId(idsByName: Map<string, string>, name: string, entityName: string) {
@@ -157,134 +156,99 @@ async function replaceUserHobbies(
     );
 }
 
-async function getPostsByUserIds(userIds: string[]) {
-    if (userIds.length === 0) {
-        return new Map<string, IPost[]>();
-    }
-
+async function findUserRecordById(id: string) {
     const db = await getDb();
-    const postRows = await db
-        .select({
-            id: posts.id,
-            title: posts.title,
-            content: posts.content,
-            author: posts.authorId,
-            createdAt: posts.createdAt,
-            updatedAt: posts.updatedAt,
-        })
-        .from(posts)
-        .where(inArray(posts.authorId, userIds));
 
-    return postRows.reduce<Map<string, IPost[]>>((postsByAuthorId, post) => {
-        const existingPosts = postsByAuthorId.get(post.author) ?? [];
-        existingPosts.push(post);
-        postsByAuthorId.set(post.author, existingPosts);
-        return postsByAuthorId;
-    }, new Map());
+    return db.query.users.findFirst({
+        where: eq(users.id, id),
+        with: userRelations,
+    });
 }
 
-async function getFavoriteFoodsByUserIds(userIds: string[]) {
-    if (userIds.length === 0) {
-        return new Map<string, string[]>();
-    }
-
+async function findUserRecordByEmail(email: string) {
     const db = await getDb();
-    const favoriteFoodRows = await db
-        .select({
-            userId: userFavoriteFoods.userId,
-            name: favoriteFoods.name,
-            position: userFavoriteFoods.position,
-        })
-        .from(userFavoriteFoods)
-        .innerJoin(favoriteFoods, eq(userFavoriteFoods.favoriteFoodId, favoriteFoods.id))
-        .where(inArray(userFavoriteFoods.userId, userIds))
-        .orderBy(asc(userFavoriteFoods.userId), asc(userFavoriteFoods.position));
 
-    return favoriteFoodRows.reduce<Map<string, string[]>>((foodsByUserId, favoriteFood) => {
-        const existingFoods = foodsByUserId.get(favoriteFood.userId) ?? [];
-        existingFoods.push(favoriteFood.name);
-        foodsByUserId.set(favoriteFood.userId, existingFoods);
-        return foodsByUserId;
-    }, new Map());
+    return db.query.users.findFirst({
+        where: eq(users.email, email),
+        with: userRelations,
+    });
 }
 
-async function getHobbiesByUserIds(userIds: string[]) {
-    if (userIds.length === 0) {
-        return new Map<string, IHobby[]>();
-    }
-
+async function findUserRecords(sortOrder?: SortOrder, search?: string) {
     const db = await getDb();
-    const hobbyRows = await db
-        .select({
-            userId: userHobbies.userId,
-            name: hobbies.name,
-            frequencyPerWeek: userHobbies.frequencyPerWeek,
-            position: userHobbies.position,
-        })
-        .from(userHobbies)
-        .innerJoin(hobbies, eq(userHobbies.hobbyId, hobbies.id))
-        .where(inArray(userHobbies.userId, userIds))
-        .orderBy(asc(userHobbies.userId), asc(userHobbies.position));
+    const where = search
+        ? or(ilike(users.name, `%${search}%`), ilike(users.email, `%${search}%`))
+        : undefined;
 
-    return hobbyRows.reduce<Map<string, IHobby[]>>((hobbiesByUserId, hobby) => {
-        const existingHobbies = hobbiesByUserId.get(hobby.userId) ?? [];
-        existingHobbies.push({
-            name: hobby.name,
-            frequencyPerWeek: hobby.frequencyPerWeek,
+    if (sortOrder === undefined) {
+        return db.query.users.findMany({
+            where,
+            with: userRelations,
         });
-        hobbiesByUserId.set(hobby.userId, existingHobbies);
-        return hobbiesByUserId;
-    }, new Map());
+    }
+
+    return db.query.users.findMany({
+        where,
+        orderBy: sortOrder === SORT_ORDER_ASC ? asc(users.createdAt) : desc(users.createdAt),
+        with: userRelations,
+    });
 }
 
-async function hydrateUsers(userRows: UserRow[]): Promise<IUser[]> {
-    const userIds = userRows.map((user) => user.id);
-    const [favoriteFoodsByUserId, hobbiesByUserId, postsByUserId] = await Promise.all([
-        getFavoriteFoodsByUserIds(userIds),
-        getHobbiesByUserIds(userIds),
-        getPostsByUserIds(userIds),
-    ]);
+function mapUser(record: UserWithRelations): IUser {
+    const favoriteFoodLinks = [...record.favoriteFoodLinks].sort(
+        (left, right) => left.position - right.position,
+    );
+    const hobbyLinks = [...record.hobbyLinks].sort((left, right) => left.position - right.position);
 
-    return userRows.map((user) => ({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        favoriteFoods: favoriteFoodsByUserId.get(user.id) ?? [],
-        hobbies: hobbiesByUserId.get(user.id) ?? [],
-        posts: postsByUserId.get(user.id) ?? [],
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-    }));
+    return {
+        id: record.id,
+        name: record.name,
+        email: record.email,
+        favoriteFoods: favoriteFoodLinks.map(({ favoriteFood }) => favoriteFood.name),
+        hobbies: hobbyLinks.map(({ hobby, frequencyPerWeek }) => ({
+            name: hobby.name,
+            frequencyPerWeek,
+        })),
+        posts: record.posts.map((post) => ({
+            id: post.id,
+            title: post.title,
+            content: post.content,
+            author: post.authorId,
+            createdAt: post.createdAt,
+            updatedAt: post.updatedAt,
+        })),
+        createdAt: record.createdAt,
+        updatedAt: record.updatedAt,
+    } satisfies IUser;
+}
+
+function mapUserWithPassword(record: UserWithRelations): IUserWithPassword {
+    return {
+        ...mapUser(record),
+        passwordHash: record.passwordHash,
+    } satisfies IUserWithPassword;
 }
 
 export async function findUserByEmail(email: string): Promise<IUser | null> {
-    const db = await getDb();
-    const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    const user = await findUserRecordByEmail(email);
 
     if (!user) {
         return null;
     }
 
-    const [hydratedUser] = await hydrateUsers([user]);
-    return hydratedUser ?? null;
+    return mapUser(user);
 }
 
 export async function findUserByEmailWithPassword(
     email: string,
 ): Promise<IUserWithPassword | null> {
-    const db = await getDb();
-    const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    const user = await findUserRecordByEmail(email);
 
     if (!user) {
         return null;
     }
 
-    const [hydratedUser] = await hydrateUsers([user]);
-
-    return {
-        ...hydratedUser,
-        passwordHash: user.passwordHash,
-    } satisfies IUserWithPassword;
+    return mapUserWithPassword(user);
 }
 
 export async function createNewUser(
@@ -312,35 +276,18 @@ export async function createNewUser(
 }
 
 export async function findUsers(sortOrder?: SortOrder, search?: string): Promise<IUser[]> {
-    const db = await getDb();
-    const searchFilter = search
-        ? or(ilike(users.name, `%${search}%`), ilike(users.email, `%${search}%`))
-        : undefined;
-
-    const userRows =
-        sortOrder === undefined
-            ? await db.select().from(users).where(searchFilter)
-            : await db
-                  .select()
-                  .from(users)
-                  .where(searchFilter)
-                  .orderBy(
-                      sortOrder === SORT_ORDER_ASC ? asc(users.createdAt) : desc(users.createdAt),
-                  );
-
-    return hydrateUsers(userRows);
+    const userRows = await findUserRecords(sortOrder, search);
+    return userRows.map(mapUser);
 }
 
 export async function findUserById(id: string): Promise<IUser | null> {
-    const db = await getDb();
-    const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
+    const user = await findUserRecordById(id);
 
     if (!user) {
         return null;
     }
 
-    const [hydratedUser] = await hydrateUsers([user]);
-    return hydratedUser ?? null;
+    return mapUser(user);
 }
 
 export async function updateUserById(id: string, updates: UpdateUserInput): Promise<IUser | null> {

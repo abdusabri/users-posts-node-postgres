@@ -62,12 +62,7 @@ export async function updatePostById(
     return post ?? null;
 }
 
-export async function deletePostById(id: string): Promise<void> {
+export async function deletePostById(id: string) {
     const db = await getDb();
     await db.delete(posts).where(eq(posts.id, id));
-}
-
-export async function deletePostsByAuthorId(authorId: string): Promise<void> {
-    const db = await getDb();
-    await db.delete(posts).where(eq(posts.authorId, authorId));
 }

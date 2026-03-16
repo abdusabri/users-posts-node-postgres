@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { toAuthenticatedRequest } from '../auth/authenticated-request';
 import { hashPassword } from '../auth/password';
-import { deletePostsByAuthorId } from '../db/queries/post-queries';
 import { ConflictError, ForbiddenError, NotFoundError } from '../errors/api-errors';
 import {
     findUserByEmail,
@@ -91,7 +90,6 @@ export async function deleteUser(req: Request, res: Response, next: NextFunction
             return next(new NotFoundError(errorMessages.userNotFound));
         }
 
-        await deletePostsByAuthorId(id);
         await deleteUserById(id);
         return res.status(204).send();
     } catch (error) {

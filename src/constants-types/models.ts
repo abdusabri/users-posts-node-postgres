@@ -37,3 +37,11 @@ export const userWithPasswordSchema = userSchema.extend({
 });
 
 export type IUserWithPassword = z.infer<typeof userWithPasswordSchema>;
+
+export const userUpdateSchema = z.object({
+    name: z.string().optional(),
+    favoriteFoods: z.array(z.string()).optional(),
+    hobbies: z.array(hobbySchema).optional(),
+});
+
+export type UpdateUserInput = z.infer<typeof userUpdateSchema>;

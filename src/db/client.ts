@@ -1,33 +1,10 @@
 import { sql } from 'drizzle-orm';
-import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
-import type { PgliteDatabase } from 'drizzle-orm/pglite';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import path from 'path';
 import { Pool } from 'pg';
 import { env } from '../env';
 import * as schema from './schema';
-
-type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
-
-type TestDatabaseClient = {
-    exec: (statement: string) => Promise<unknown>;
-};
-
-type BaseDatabaseState = {
-    close: () => Promise<void>;
-};
-
-type RuntimeDatabaseState = BaseDatabaseState & {
-    kind: 'runtime';
-    db: NodePgDatabase<typeof schema>;
-};
-
-type TestDatabaseState = BaseDatabaseState & {
-    kind: 'test';
-    db: PgliteDatabase<typeof schema>;
-};
-
-type DatabaseState = RuntimeDatabaseState | TestDatabaseState;
+import type { Database, DatabaseState, TestDatabaseClient } from './types';
 
 const migrationsFolder = path.resolve(process.cwd(), 'drizzle');
 
