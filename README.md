@@ -31,8 +31,6 @@ This project contains a TypeScript and Express REST API that manages users and p
 -   `user_favorite_foods` stores one favorite food per row, unique per user, with stable ordering
 -   `user_hobbies` stores one hobby per row, unique per user, with stable ordering and frequency per week
 
-API behavior remains the same as before, except the system now uses PostgreSQL UUID strings instead of MongoDB ObjectId strings.
-
 ## Prerequisites
 
 -   Node.js: `24.14.0`
@@ -135,7 +133,7 @@ drizzle.config.ts    # Drizzle migration configuration
 
 test/
     helpers/          # Shared test helpers
-    setup/            # Jest env and DB lifecycle hooks
+    setup/            # Jest environment bootstrap files
 
 docker/
     postgres.env.example
@@ -148,7 +146,7 @@ scripts/
 
 -   Route shapes, response shapes, validation rules, auth flow, and ownership checks remain the same
 -   Users still embed `favoriteFoods`, `hobbies`, and `posts` in API responses
--   User and post lookups now validate UUIDs instead of MongoDB ObjectIds
+-   User and post lookups validate UUIDs
 -   Favorite foods and hobbies are stored through lookup tables with globally unique names while preserving each user's input order
 -   Duplicate favorite food names are deduplicated by exact value while keeping the first occurrence
 -   Duplicate hobby names are deduplicated by name while keeping the first occurrence, including that first hobby's `frequencyPerWeek` value

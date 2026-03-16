@@ -68,7 +68,7 @@ Run the schema initializer against the target database:
 
 ```bash
 npm install
-npm run db:init
+npm run db:migrate
 ```
 
 In AWS, the usual pattern is to run the equivalent compiled command in a one-off task before or during deployment:
@@ -77,7 +77,7 @@ In AWS, the usual pattern is to run the equivalent compiled command in a one-off
 node dist/db/init.js
 ```
 
-The initializer creates:
+The migrations create:
 
 -   `users`
 -   `posts`
