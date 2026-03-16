@@ -1,5 +1,6 @@
 export const validationMessages = {
     validEmailRequired: 'Valid email is required',
+    emailTooLong: 'Email is too long',
     invalidId: 'Invalid id',
     atLeastOneFieldIsRequired: 'At least one field is required',
     nameRequired: 'Name is required',

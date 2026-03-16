@@ -16,14 +16,13 @@ import {
     HOBBY_NAME_MAX_LENGTH,
     HOBBY_NAME_MIN_LENGTH,
     NAME_MIN_LENGTH,
-    PASSWORD_MAX_LENGTH,
-    PASSWORD_MIN_LENGTH,
     SORT_ORDER_ASC,
     SORT_ORDER_DESC,
     USER_NAME_MAX_LENGTH,
     validationMessages,
 } from '../constants-types';
 import { isValidId } from '../db/utils/id-validation';
+import { emailSchema, passwordSchema } from './auth-schemas';
 
 const nameSchema = z
     .string(validationMessages.nameRequired)
@@ -39,11 +38,6 @@ const favoriteFoodSchema = z
     )
     .max(FAVORITE_FOOD_MAX_LENGTH, validationMessages.favoriteFoodTooLong)
     .trim();
-
-const passwordSchema = z
-    .string(validationMessages.passwordRequired)
-    .min(PASSWORD_MIN_LENGTH, validationMessages.passwordMinLength(PASSWORD_MIN_LENGTH))
-    .max(PASSWORD_MAX_LENGTH, validationMessages.passwordTooLong);
 
 const hobbySchema = z.object({
     name: z
@@ -63,7 +57,7 @@ const hobbySchema = z.object({
 const createUserSchema = z.object({
     body: z.object({
         name: nameSchema,
-        email: z.email(validationMessages.validEmailRequired).toLowerCase().trim(),
+        email: emailSchema,
         password: passwordSchema,
         favoriteFoods: z.array(favoriteFoodSchema).optional(),
         hobbies: z.array(hobbySchema).optional(),
