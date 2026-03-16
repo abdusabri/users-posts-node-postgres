@@ -13,26 +13,11 @@ import {
     hobbies,
     type FavoriteFoodRow,
     type HobbyRow,
-    type UserWithRelations,
     userFavoriteFoods,
     userHobbies,
     users,
 } from '../schema';
 import type { DatabaseExecutor } from '../types';
-
-const userRelations = {
-    posts: true,
-    favoriteFoodLinks: {
-        with: {
-            favoriteFood: true,
-        },
-    },
-    hobbyLinks: {
-        with: {
-            hobby: true,
-        },
-    },
-} as const;
 
 function getUniqueValues<TValue>(
     values: readonly TValue[] | undefined,
@@ -156,12 +141,28 @@ async function replaceUserHobbies(
     );
 }
 
+const userRecordQueryOptions = {
+    with: {
+        posts: true,
+        favoriteFoodLinks: {
+            with: {
+                favoriteFood: true,
+            },
+        },
+        hobbyLinks: {
+            with: {
+                hobby: true,
+            },
+        },
+    },
+} as const;
+
 async function findUserRecordById(id: string) {
     const db = await getDb();
 
     return db.query.users.findFirst({
         where: eq(users.id, id),
-        with: userRelations,
+        ...userRecordQueryOptions,
     });
 }
 
@@ -170,7 +171,7 @@ async function findUserRecordByEmail(email: string) {
 
     return db.query.users.findFirst({
         where: eq(users.email, email),
-        with: userRelations,
+        ...userRecordQueryOptions,
     });
 }
 
@@ -183,18 +184,20 @@ async function findUserRecords(sortOrder?: SortOrder, search?: string) {
     if (sortOrder === undefined) {
         return db.query.users.findMany({
             where,
-            with: userRelations,
+            ...userRecordQueryOptions,
         });
     }
 
     return db.query.users.findMany({
         where,
         orderBy: sortOrder === SORT_ORDER_ASC ? asc(users.createdAt) : desc(users.createdAt),
-        with: userRelations,
+        ...userRecordQueryOptions,
     });
 }
 
-function mapUser(record: UserWithRelations): IUser {
+type UserRecordWithRelations = NonNullable<Awaited<ReturnType<typeof findUserRecordById>>>;
+
+function mapUser(record: UserRecordWithRelations): IUser {
     const favoriteFoodLinks = [...record.favoriteFoodLinks].sort(
         (left, right) => left.position - right.position,
     );
@@ -222,7 +225,7 @@ function mapUser(record: UserWithRelations): IUser {
     } satisfies IUser;
 }
 
-function mapUserWithPassword(record: UserWithRelations): IUserWithPassword {
+function mapUserWithPassword(record: UserRecordWithRelations): IUserWithPassword {
     return {
         ...mapUser(record),
         passwordHash: record.passwordHash,
