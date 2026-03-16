@@ -4,41 +4,41 @@ This project contains a TypeScript and Express REST API that manages users and p
 
 ## Overview
 
--   TypeScript Express app with Zod v4 validation
--   PostgreSQL 18 persistence via Drizzle ORM
--   Native PostgreSQL `uuidv7()` primary keys
--   JWT authentication for protected write routes
--   User CRUD endpoints:
-    -   `POST /users`
-    -   `GET /users`
-    -   `GET /users/:id`
-    -   `PATCH /users/:id`
-    -   `DELETE /users/:id`
--   Auth endpoint:
-    -   `POST /auth/login`
--   Post CRUD endpoints:
-    -   `POST /posts`
-    -   `PUT /posts/:id`
-    -   `GET /posts`
-    -   `GET /posts/:id`
-    -   `DELETE /posts/:id`
--   Jest test suite backed by an in-memory PostgreSQL-compatible database
+- TypeScript Express app with Zod v4 validation
+- PostgreSQL 18 persistence via Drizzle ORM
+- Native PostgreSQL `uuidv7()` primary keys
+- JWT authentication for protected write routes
+- User CRUD endpoints:
+  - `POST /users`
+  - `GET /users`
+  - `GET /users/:id`
+  - `PATCH /users/:id`
+  - `DELETE /users/:id`
+- Auth endpoint:
+  - `POST /auth/login`
+- Post CRUD endpoints:
+  - `POST /posts`
+  - `PUT /posts/:id`
+  - `GET /posts`
+  - `GET /posts/:id`
+  - `DELETE /posts/:id`
+- Jest test suite backed by an in-memory PostgreSQL-compatible database
 
 ## Data Model
 
--   `users` stores the account record, password hash, and timestamps
--   `posts` stores post records and references `users.id`
--   `user_favorite_foods` stores one favorite food per row, unique per user, with stable ordering
--   `user_hobbies` stores one hobby per row, unique per user, with stable ordering and frequency per week
+- `users` stores the account record, password hash, and timestamps
+- `posts` stores post records and references `users.id`
+- `user_favorite_foods` stores one favorite food per row, unique per user, with stable ordering
+- `user_hobbies` stores one hobby per row, unique per user, with stable ordering and frequency per week
 
 API behavior remains the same as before, except the system now uses PostgreSQL UUID strings instead of MongoDB ObjectId strings.
 
 ## Prerequisites
 
--   Node.js: `24.14.0`
--   npm: `11.9.0`
--   Docker, if you want the local PostgreSQL helper container
--   PostgreSQL 18, if you want to use an external database instead of Docker
+- Node.js: `24.14.0`
+- npm: `11.9.0`
+- Docker, if you want the local PostgreSQL helper container
+- PostgreSQL 18, if you want to use an external database instead of Docker
 
 ## Quick Start
 
@@ -56,12 +56,12 @@ cp .env.example .env
 
 Supported variables:
 
--   `PORT`: HTTP port, defaults to `3111`
--   `DATABASE_URL`: PostgreSQL connection string
--   `DATABASE_SSL`: Set to `true` for TLS-enabled environments such as Amazon RDS
--   `DATABASE_SSL_REJECT_UNAUTHORIZED`: Keep `true` unless you intentionally want relaxed certificate validation
--   `JWT_SECRET`: JWT signing secret, minimum 32 characters
--   `ALLOWED_ORIGINS`: A single origin or a comma-separated list of origins
+- `PORT`: HTTP port, defaults to `3111`
+- `DATABASE_URL`: PostgreSQL connection string
+- `DATABASE_SSL`: Set to `true` for TLS-enabled environments such as Amazon RDS
+- `DATABASE_SSL_REJECT_UNAUTHORIZED`: Keep `true` unless you intentionally want relaxed certificate validation
+- `JWT_SECRET`: JWT signing secret, minimum 32 characters
+- `ALLOWED_ORIGINS`: A single origin or a comma-separated list of origins
 
 ### 3. Start local PostgreSQL 18
 
@@ -146,19 +146,19 @@ scripts/
 
 ## Notes on Behavior Preservation
 
--   Route shapes, response shapes, validation rules, auth flow, and ownership checks remain the same
--   Users still embed `favoriteFoods`, `hobbies`, and `posts` in API responses
--   User and post lookups now validate UUIDs instead of MongoDB ObjectIds
--   Favorite foods and hobbies are stored through lookup tables with globally unique names while preserving each user's input order
--   Duplicate favorite food names are deduplicated by exact value while keeping the first occurrence
--   Duplicate hobby names are deduplicated by name while keeping the first occurrence, including that first hobby's `frequencyPerWeek` value
+- Route shapes, response shapes, validation rules, auth flow, and ownership checks remain the same
+- Users still embed `favoriteFoods`, `hobbies`, and `posts` in API responses
+- User and post lookups now validate UUIDs instead of MongoDB ObjectIds
+- Favorite foods and hobbies are stored through lookup tables with globally unique names while preserving each user's input order
+- Duplicate favorite food names are deduplicated by exact value while keeping the first occurrence
+- Duplicate hobby names are deduplicated by name while keeping the first occurrence, including that first hobby's `frequencyPerWeek` value
 
 ## Testing
 
 The test suite uses Jest with an in-memory PostgreSQL-compatible backend so the repository does not need Docker just to run tests. Test cleanup is separate from local development reset behavior:
 
--   `src/db/test-utils.ts` truncates tables inside the in-memory test database between test cases.
--   `src/db/reset-local.ts` drops and recreates a real local PostgreSQL database, and refuses to run against non-local hosts.
+- `src/db/test-utils.ts` truncates tables inside the in-memory test database between test cases.
+- `src/db/reset-local.ts` drops and recreates a real local PostgreSQL database, and refuses to run against non-local hosts.
 
 ```bash
 npm test
@@ -179,20 +179,20 @@ To recreate your local development database from scratch, run `npm run db:reset-
 
 ## Tech Stack
 
--   Runtime: Node.js
--   Language: TypeScript
--   Framework: Express.js
--   Database: PostgreSQL 18
--   ORM: Drizzle ORM
--   Validation: Zod
--   Testing: Jest, Supertest, PGlite
--   Tooling: ESLint, Prettier, Nodemon
+- Runtime: Node.js
+- Language: TypeScript
+- Framework: Express.js
+- Database: PostgreSQL 18
+- ORM: Drizzle ORM
+- Validation: Zod
+- Testing: Jest, Supertest, PGlite
+- Tooling: ESLint, Prettier, Nodemon
 
 ## Deployment Summary
 
--   Local development: PostgreSQL 18 Docker container
--   Production database: Amazon RDS for PostgreSQL 18
--   Production compute: Amazon ECS on AWS Fargate
--   Container registry: Amazon ECR
+- Local development: PostgreSQL 18 Docker container
+- Production database: Amazon RDS for PostgreSQL 18
+- Production compute: Amazon ECS on AWS Fargate
+- Container registry: Amazon ECR
 
 See [deployment.md](deployment.md) for the production deployment workflow.

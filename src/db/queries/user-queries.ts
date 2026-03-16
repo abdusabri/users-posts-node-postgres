@@ -1,4 +1,4 @@
-import { asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import {
     SORT_ORDER_ASC,
     type IHobby,
