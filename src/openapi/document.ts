@@ -6,7 +6,7 @@ import {
     POST_TITLE_MAX_LENGTH,
     POST_TITLE_MIN_LENGTH,
 } from '../constants-types';
-import { loginRequestBodySchema } from '../routes/auth-routes';
+import { loginRequestBodySchema } from '../routes/auth-route-schemas';
 import {
     createUserRequestBodySchema,
     favoriteFoodSchema,
@@ -14,8 +14,8 @@ import {
     hobbySchema as userHobbyRequestSchema,
     patchUserRequestBodySchema,
     userIdParamsSchema,
-} from '../routes/user-routes';
-import { postIdParamsSchema, postRequestBodySchema } from '../routes/post-routes';
+} from '../routes/user-route-schemas';
+import { postIdParamsSchema, postRequestBodySchema } from '../routes/post-route-schemas';
 
 const registry = new OpenAPIRegistry();
 
