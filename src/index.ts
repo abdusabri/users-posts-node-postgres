@@ -6,6 +6,10 @@ import { env } from './env';
 const FORCE_CLOSE_CONNECTIONS_DELAY_MS = 10_000;
 const FORCE_EXIT_DELAY_MS = 15_000;
 
+function logFatalError(eventName: string, error: unknown) {
+    console.error(`[server]: ${eventName}`, error);
+}
+
 async function start() {
     try {
         await verifyDatabaseConnection();
@@ -35,14 +39,14 @@ async function start() {
             }
         };
 
-        const shutdown = (signal: string) => {
+        const shutdown = (eventName: string, exitCode = 0) => {
             if (isShuttingDown) {
-                console.log(`[server]: ${signal} received while shutdown is already in progress`);
+                console.log(`[server]: ${eventName} received while shutdown is already in progress`);
                 return;
             }
 
             isShuttingDown = true;
-            console.log(`[server]: Received ${signal}, shutting down`);
+            console.log(`[server]: Received ${eventName}, shutting down`);
 
             server.close((error) => {
                 if (error) {
@@ -51,7 +55,7 @@ async function start() {
                     return;
                 }
 
-                void cleanupAndExit(0);
+                void cleanupAndExit(exitCode);
             });
 
             setImmediate(() => {
@@ -79,6 +83,18 @@ async function start() {
 
         process.once('SIGTERM', () => {
             shutdown('SIGTERM');
+        });
+
+        process.once('uncaughtException', (error, origin) => {
+            process.exitCode = 1;
+            logFatalError(`uncaughtException (${origin})`, error);
+            shutdown('uncaughtException', 1);
+        });
+
+        process.once('unhandledRejection', (reason) => {
+            process.exitCode = 1;
+            logFatalError('unhandledRejection', reason);
+            shutdown('unhandledRejection', 1);
         });
     } catch (error) {
         console.error(errorMessages.failedToConnectToDatabase, error);
