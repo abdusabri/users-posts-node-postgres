@@ -2,7 +2,7 @@ import request from 'supertest';
 import { app } from '../../src/app';
 import { hashPassword } from '../../src/auth/password';
 import { createNewUser } from '../../src/db/queries/user-queries';
-import type { IHobby } from '../../src/constants-types';
+import type { IHobby, IUser } from '../../src/constants-types';
 
 export const DEFAULT_TEST_PASSWORD = 'password123';
 
@@ -18,7 +18,7 @@ export async function createPersistedUser({
     email,
     favoriteFoods,
     hobbies,
-}: CreatePersistedUserInput) {
+}: CreatePersistedUserInput): Promise<IUser> {
     const passwordHash = await hashPassword(DEFAULT_TEST_PASSWORD);
     return createNewUser(name, email, passwordHash, favoriteFoods, hobbies);
 }

@@ -1,12 +1,14 @@
 import { asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import {
     SORT_ORDER_ASC,
+    errorMessages,
     type IHobby,
     type IUser,
     type IUserWithPassword,
     type SortOrder,
     type UpdateUserInput,
 } from '../../constants-types';
+import { InternalServerError } from '../../errors/api-errors';
 import { getDb } from '../client';
 import {
     favoriteFoods,
@@ -18,6 +20,11 @@ import {
     users,
 } from '../schema';
 import type { DatabaseExecutor } from '../types';
+
+const ENTITY_LABEL_FAVORITE_FOOD = 'favorite food';
+const ENTITY_LABEL_HOBBY = 'hobby';
+
+type EntityLabel = typeof ENTITY_LABEL_FAVORITE_FOOD | typeof ENTITY_LABEL_HOBBY;
 
 function getUniqueValues<TValue>(
     values: readonly TValue[] | undefined,
@@ -52,6 +59,20 @@ function getIdsByName<TNamedRow extends { id: string; name: string }>(
     namedRows: readonly TNamedRow[],
 ) {
     return new Map(namedRows.map((namedRow) => [namedRow.name, namedRow.id]));
+}
+
+function getRequiredIdByName(
+    idsByName: ReadonlyMap<string, string>,
+    name: string,
+    entityLabel: EntityLabel,
+) {
+    const id = idsByName.get(name);
+
+    if (!id) {
+        throw new InternalServerError(errorMessages.missingRelatedEntityId(entityLabel, name));
+    }
+
+    return id;
 }
 
 async function upsertNamedRows(
@@ -116,7 +137,11 @@ async function insertUserFavoriteFoodLinks(
     await executor.insert(userFavoriteFoods).values(
         favoriteFoodNames.map((favoriteFoodName, index) => ({
             userId,
-            favoriteFoodId: favoriteFoodIdsByName.get(favoriteFoodName),
+            favoriteFoodId: getRequiredIdByName(
+                favoriteFoodIdsByName,
+                favoriteFoodName,
+                ENTITY_LABEL_FAVORITE_FOOD,
+            ),
             position: index,
         })),
     );
@@ -147,7 +172,7 @@ async function insertUserHobbyLinks(
     await executor.insert(userHobbies).values(
         hobbyValues.map((hobby, index) => ({
             userId,
-            hobbyId: hobbyIdsByName.get(hobby.name),
+            hobbyId: getRequiredIdByName(hobbyIdsByName, hobby.name, ENTITY_LABEL_HOBBY),
             frequencyPerWeek: hobby.frequencyPerWeek,
             position: index,
         })),
@@ -273,7 +298,7 @@ export async function createNewUser(
     passwordHash: string,
     favoriteFoods?: string[],
     hobbies?: IHobby[],
-): Promise<IUser | null> {
+): Promise<IUser> {
     const db = await getDb();
     const dedupedFavoriteFoodNames = dedupeFavoriteFoodNames(favoriteFoods) ?? [];
     const dedupedHobbyValues = dedupeHobbiesByName(hobbies) ?? [];
@@ -293,6 +318,11 @@ export async function createNewUser(
     });
 
     const user = await findUserById(createdUser.id);
+
+    if (!user) {
+        throw new InternalServerError(errorMessages.failedToLoadCreatedUser(createdUser.id));
+    }
+
     return user;
 }
 

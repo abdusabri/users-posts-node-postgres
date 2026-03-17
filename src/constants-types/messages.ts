@@ -52,4 +52,7 @@ export const errorMessages = {
     canOnlyDeleteOwnAccount: 'You can only delete your own account',
     canOnlyUpdateOwnPosts: 'You can only update your own posts',
     canOnlyDeleteOwnPosts: 'You can only delete your own posts',
+    missingRelatedEntityId: (entityLabel: string, name: string) =>
+        `Missing ${entityLabel} id for ${name}`,
+    failedToLoadCreatedUser: (userId: string) => `Failed to load created user ${userId}`,
 } as const;

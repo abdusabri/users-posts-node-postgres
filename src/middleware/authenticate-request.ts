@@ -20,6 +20,10 @@ export function authenticateRequest(req: Request, res: Response, next: NextFunct
         setAuthenticatedUserId(req, userId);
         return next();
     } catch (error) {
+        if (error instanceof UnauthorizedError) {
+            return next(error);
+        }
+
         return next(new UnauthorizedError(errorMessages.invalidOrExpiredToken));
     }
 }

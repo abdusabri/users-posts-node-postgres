@@ -10,6 +10,7 @@
         "skipLibCheck": true,
         "outDir": "./dist",
         "allowSyntheticDefaultImports": true,
+        "strict": true,
         "noImplicitAny": true,
         "target": "ES6",
         "types": ["node", "jest"]
