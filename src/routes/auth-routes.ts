@@ -4,11 +4,13 @@ import { login } from '../controllers/auth-controller';
 import { validateRequest } from '../middleware/validate-request';
 import { emailSchema, passwordSchema } from './auth-schemas';
 
-const loginSchema = z.object({
-    body: z.object({
-        email: emailSchema,
-        password: passwordSchema,
-    }),
+export const loginRequestBodySchema = z.object({
+    email: emailSchema,
+    password: passwordSchema,
+});
+
+export const loginSchema = z.object({
+    body: loginRequestBodySchema,
 });
 
 export const authRouter = Router();

@@ -41,7 +41,9 @@ async function start() {
 
         const shutdown = (eventName: string, exitCode = 0) => {
             if (isShuttingDown) {
-                console.log(`[server]: ${eventName} received while shutdown is already in progress`);
+                console.log(
+                    `[server]: ${eventName} received while shutdown is already in progress`,
+                );
                 return;
             }
 

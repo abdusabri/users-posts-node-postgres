@@ -24,13 +24,13 @@ import {
 import { isValidId } from '../db/utils/id-validation';
 import { emailSchema, passwordSchema } from './auth-schemas';
 
-const nameSchema = z
+export const nameSchema = z
     .string(validationMessages.nameRequired)
     .min(NAME_MIN_LENGTH, validationMessages.nameTooShort)
     .max(USER_NAME_MAX_LENGTH, validationMessages.nameTooLong)
     .trim();
 
-const favoriteFoodSchema = z
+export const favoriteFoodSchema = z
     .string(validationMessages.favoriteFoodCannotBeEmpty)
     .min(
         FAVORITE_FOOD_MIN_LENGTH,
@@ -39,7 +39,7 @@ const favoriteFoodSchema = z
     .max(FAVORITE_FOOD_MAX_LENGTH, validationMessages.favoriteFoodTooLong)
     .trim();
 
-const hobbySchema = z.object({
+export const hobbySchema = z.object({
     name: z
         .string(validationMessages.hobbyNameRequired)
         .min(HOBBY_NAME_MIN_LENGTH, validationMessages.hobbyNameTooShort)
@@ -54,52 +54,56 @@ const hobbySchema = z.object({
         ),
 });
 
-const createUserSchema = z.object({
-    body: z.object({
-        name: nameSchema,
-        email: emailSchema,
-        password: passwordSchema,
+export const createUserRequestBodySchema = z.object({
+    name: nameSchema,
+    email: emailSchema,
+    password: passwordSchema,
+    favoriteFoods: z.array(favoriteFoodSchema).optional(),
+    hobbies: z.array(hobbySchema).optional(),
+});
+
+export const createUserSchema = z.object({
+    body: createUserRequestBodySchema,
+});
+
+export const getUsersQuerySchema = z.object({
+    created: z.enum([SORT_ORDER_ASC, SORT_ORDER_DESC]).optional(),
+    search: z.string().optional(),
+});
+
+export const getUsersSchema = z.object({
+    query: getUsersQuerySchema,
+});
+
+export const userIdParamsSchema = z.object({
+    id: z.string().refine((id) => isValidId(id), validationMessages.invalidId),
+});
+
+export const getUserByIdSchema = z.object({
+    params: userIdParamsSchema,
+});
+
+export const patchUserRequestBodySchema = z
+    .object({
+        name: nameSchema.optional(),
         favoriteFoods: z.array(favoriteFoodSchema).optional(),
         hobbies: z.array(hobbySchema).optional(),
-    }),
+    })
+    .refine(
+        ({ name, favoriteFoods, hobbies }) =>
+            name !== undefined || favoriteFoods !== undefined || hobbies !== undefined,
+        {
+            message: validationMessages.atLeastOneFieldIsRequired,
+        },
+    );
+
+export const patchUserSchema = z.object({
+    params: userIdParamsSchema,
+    body: patchUserRequestBodySchema,
 });
 
-const getUsersSchema = z.object({
-    query: z.object({
-        created: z.enum([SORT_ORDER_ASC, SORT_ORDER_DESC]).optional(),
-        search: z.string().optional(),
-    }),
-});
-
-const getUserByIdSchema = z.object({
-    params: z.object({
-        id: z.string().refine((id) => isValidId(id), validationMessages.invalidId),
-    }),
-});
-
-const patchUserSchema = z.object({
-    params: z.object({
-        id: z.string().refine((id) => isValidId(id), validationMessages.invalidId),
-    }),
-    body: z
-        .object({
-            name: nameSchema.optional(),
-            favoriteFoods: z.array(favoriteFoodSchema).optional(),
-            hobbies: z.array(hobbySchema).optional(),
-        })
-        .refine(
-            ({ name, favoriteFoods, hobbies }) =>
-                name !== undefined || favoriteFoods !== undefined || hobbies !== undefined,
-            {
-                message: validationMessages.atLeastOneFieldIsRequired,
-            },
-        ),
-});
-
-const deleteUserSchema = z.object({
-    params: z.object({
-        id: z.string().refine((id) => isValidId(id), validationMessages.invalidId),
-    }),
+export const deleteUserSchema = z.object({
+    params: userIdParamsSchema,
 });
 
 export const userRouter = Router();

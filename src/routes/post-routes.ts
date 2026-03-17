@@ -17,7 +17,7 @@ import {
 } from '../controllers/post-controller';
 import { isValidId } from '../db/utils/id-validation';
 
-const postRequestBodySchema = z.object({
+export const postRequestBodySchema = z.object({
     title: z
         .string(validationMessages.titleRequired)
         .min(POST_TITLE_MIN_LENGTH, validationMessages.titleTooShort)
@@ -28,26 +28,24 @@ const postRequestBodySchema = z.object({
         .min(POST_CONTENT_MIN_LENGTH, validationMessages.contentCannotBeEmpty),
 });
 
-const createPostSchema = z.object({
+export const createPostSchema = z.object({
     body: postRequestBodySchema,
 });
 
-const getPostByIdSchema = z.object({
-    params: z.object({
-        id: z.string().refine((id) => isValidId(id), validationMessages.invalidId),
-    }),
+export const postIdParamsSchema = z.object({
+    id: z.string().refine((id) => isValidId(id), validationMessages.invalidId),
 });
 
-const deletePostSchema = z.object({
-    params: z.object({
-        id: z.string().refine((id) => isValidId(id), validationMessages.invalidId),
-    }),
+export const getPostByIdSchema = z.object({
+    params: postIdParamsSchema,
 });
 
-const putPostSchema = z.object({
-    params: z.object({
-        id: z.string().refine((id) => isValidId(id), validationMessages.invalidId),
-    }),
+export const deletePostSchema = z.object({
+    params: postIdParamsSchema,
+});
+
+export const putPostSchema = z.object({
+    params: postIdParamsSchema,
     body: postRequestBodySchema,
 });
 
