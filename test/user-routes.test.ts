@@ -1,12 +1,46 @@
 import request from 'supertest';
 import { app } from '../src/app';
 import { SORT_ORDER_ASC, SORT_ORDER_DESC } from '../src/constants-types';
+import type { UpdateUserInput } from '../src/constants-types';
 import { getDb } from '../src/db/client';
 import { findPosts } from '../src/db/queries/post-queries';
 import * as userQueries from '../src/db/queries/user-queries';
 import { findUserById } from '../src/db/queries/user-queries';
 import { favoriteFoods, hobbies } from '../src/db/schema';
 import { createAuthenticatedUser, createPersistedUser } from './helpers/auth-helper';
+
+async function updateUser({
+    userId,
+    token,
+    payload,
+    expectedStatus,
+}: {
+    userId: string;
+    token: string;
+    payload: UpdateUserInput;
+    expectedStatus: number;
+}) {
+    return request(app)
+        .patch(`/users/${userId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send(payload)
+        .expect(expectedStatus);
+}
+
+async function deleteUser({
+    userId,
+    token,
+    expectedStatus,
+}: {
+    userId: string;
+    token: string;
+    expectedStatus: number;
+}) {
+    return request(app)
+        .delete(`/users/${userId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(expectedStatus);
+}
 
 describe('User routes', () => {
     describe('POST /users', () => {
@@ -402,11 +436,12 @@ describe('User routes', () => {
                 email: 'self@example.com',
             });
 
-            const response = await request(app)
-                .patch(`/users/${userId}`)
-                .set('Authorization', `Bearer ${token}`)
-                .send({ name: 'Updated Self' })
-                .expect(200);
+            const response = await updateUser({
+                userId,
+                token,
+                payload: { name: 'Updated Self' },
+                expectedStatus: 200,
+            });
 
             expect(response.body.name).toBe('Updated Self');
         });
@@ -430,11 +465,12 @@ describe('User routes', () => {
                 ],
             };
 
-            const response = await request(app)
-                .patch(`/users/${userId}`)
-                .set('Authorization', `Bearer ${token}`)
-                .send(payload)
-                .expect(200);
+            const response = await updateUser({
+                userId,
+                token,
+                payload,
+                expectedStatus: 200,
+            });
 
             expect(response.body.favoriteFoods).toEqual(payload.favoriteFoods);
             expect(response.body.hobbies).toMatchObject(payload.hobbies);
@@ -450,11 +486,12 @@ describe('User routes', () => {
                 email: 'profile-duplicate-update@example.com',
             });
 
-            const response = await request(app)
-                .patch(`/users/${userId}`)
-                .set('Authorization', `Bearer ${token}`)
-                .send({ favoriteFoods: ['Sushi', 'Sushi', 'Tacos'] })
-                .expect(200);
+            const response = await updateUser({
+                userId,
+                token,
+                payload: { favoriteFoods: ['Sushi', 'Sushi', 'Tacos'] },
+                expectedStatus: 200,
+            });
 
             expect(response.body.favoriteFoods).toEqual(['Sushi', 'Tacos']);
 
@@ -468,10 +505,10 @@ describe('User routes', () => {
                 email: 'profile-duplicate-hobby-update@example.com',
             });
 
-            const response = await request(app)
-                .patch(`/users/${userId}`)
-                .set('Authorization', `Bearer ${token}`)
-                .send({
+            const response = await updateUser({
+                userId,
+                token,
+                payload: {
                     hobbies: [
                         {
                             name: 'Cycling',
@@ -486,8 +523,9 @@ describe('User routes', () => {
                             frequencyPerWeek: 7,
                         },
                     ],
-                })
-                .expect(200);
+                },
+                expectedStatus: 200,
+            });
 
             expect(response.body.hobbies).toMatchObject([
                 {
@@ -519,11 +557,12 @@ describe('User routes', () => {
                 email: 'empty-patch@example.com',
             });
 
-            const response = await request(app)
-                .patch(`/users/${userId}`)
-                .set('Authorization', `Bearer ${token}`)
-                .send({})
-                .expect(400);
+            const response = await updateUser({
+                userId,
+                token,
+                payload: {},
+                expectedStatus: 400,
+            });
 
             expect(response.body.error).toBe('Validation failed');
             expect(response.body.details[0].path).toBe('body');
@@ -553,11 +592,12 @@ describe('User routes', () => {
                 email: 'actor-user@example.com',
             });
 
-            const response = await request(app)
-                .patch(`/users/${targetUser.id}`)
-                .set('Authorization', `Bearer ${token}`)
-                .send({ name: 'Nope' })
-                .expect(403);
+            const response = await updateUser({
+                userId: targetUser.id,
+                token,
+                payload: { name: 'Nope' },
+                expectedStatus: 403,
+            });
 
             expect(response.body.error).toBe('You can only update your own account');
         });
@@ -573,11 +613,12 @@ describe('User routes', () => {
                 .mockResolvedValueOnce(null);
 
             try {
-                const response = await request(app)
-                    .patch(`/users/${userId}`)
-                    .set('Authorization', `Bearer ${token}`)
-                    .send({ name: 'Updated Concurrent User' })
-                    .expect(404);
+                const response = await updateUser({
+                    userId,
+                    token,
+                    payload: { name: 'Updated Concurrent User' },
+                    expectedStatus: 404,
+                });
 
                 expect(response.body.error).toBe('User not found');
             } finally {
@@ -593,10 +634,7 @@ describe('User routes', () => {
                 email: 'delete-me@example.com',
             });
 
-            await request(app)
-                .delete(`/users/${userId}`)
-                .set('Authorization', `Bearer ${token}`)
-                .expect(204);
+            await deleteUser({ userId, token, expectedStatus: 204 });
 
             await request(app).get(`/users/${userId}`).expect(404);
         });
@@ -612,10 +650,7 @@ describe('User routes', () => {
                 .mockResolvedValueOnce(false);
 
             try {
-                const response = await request(app)
-                    .delete(`/users/${userId}`)
-                    .set('Authorization', `Bearer ${token}`)
-                    .expect(404);
+                const response = await deleteUser({ userId, token, expectedStatus: 404 });
 
                 expect(response.body.error).toBe('User not found');
             } finally {
