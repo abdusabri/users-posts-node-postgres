@@ -6,6 +6,8 @@ import { env } from '../env';
 import * as schema from './schema';
 import type { Database, DatabaseState, TestDatabaseClient } from './types';
 
+type PgliteUuidExtensionModule = typeof import('@electric-sql/pglite/dist/pg_uuidv7/index.js');
+
 const migrationsFolder = path.resolve(process.cwd(), 'drizzle');
 
 let databaseStatePromise: Promise<DatabaseState> | undefined;
@@ -42,12 +44,12 @@ async function createDatabaseState() {
 }
 
 async function createTestDatabaseState(): Promise<DatabaseState> {
-    const [{ PGlite }, { drizzle: drizzlePglite }] = await Promise.all([
+    const [{ PGlite }, extensionModule, { drizzle: drizzlePglite }] = await Promise.all([
         import('@electric-sql/pglite'),
+        import(getPgliteUuidExtensionPath()) as Promise<PgliteUuidExtensionModule>,
         import('drizzle-orm/pglite'),
     ]);
-    const extensionModulePath = getPgliteUuidExtensionPath();
-    const { pg_uuidv7 } = require(extensionModulePath);
+    const { pg_uuidv7 } = extensionModule;
     const client = await PGlite.create({
         dataDir: 'memory://',
         extensions: { pg_uuidv7 },
