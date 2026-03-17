@@ -9,19 +9,19 @@ This project contains a TypeScript and Express REST API that manages users and p
 - Native PostgreSQL `uuidv7()` primary keys
 - JWT authentication for protected write routes
 - User CRUD endpoints:
-  - `POST /users`
-  - `GET /users`
-  - `GET /users/:id`
-  - `PATCH /users/:id`
-  - `DELETE /users/:id`
+    - `POST /users`
+    - `GET /users`
+    - `GET /users/:id`
+    - `PATCH /users/:id`
+    - `DELETE /users/:id`
 - Auth endpoint:
-  - `POST /auth/login`
+    - `POST /auth/login`
 - Post CRUD endpoints:
-  - `POST /posts`
-  - `PUT /posts/:id`
-  - `GET /posts`
-  - `GET /posts/:id`
-  - `DELETE /posts/:id`
+    - `POST /posts`
+    - `PUT /posts/:id`
+    - `GET /posts`
+    - `GET /posts/:id`
+    - `DELETE /posts/:id`
 - Jest test suite backed by an in-memory PostgreSQL-compatible database
 
 ## Data Model
@@ -56,7 +56,7 @@ Supported variables:
 
 - `PORT`: HTTP port, defaults to `3111`
 - `DATABASE_URL`: PostgreSQL connection string
-- `DATABASE_SSL`: Set to `true` for TLS-enabled environments such as Amazon RDS
+- `DATABASE_SSL`: Set to `true` for TLS-enabled environments such as Neon
 - `DATABASE_SSL_REJECT_UNAUTHORIZED`: Keep `true` unless you intentionally want relaxed certificate validation
 - `JWT_SECRET`: JWT signing secret, minimum 32 characters
 - `ALLOWED_ORIGINS`: A single origin or a comma-separated list of origins
@@ -226,7 +226,7 @@ To recreate your local development database from scratch, run `npm run db:reset-
 ## Deployment Summary
 
 - Local development: PostgreSQL 18 Docker container
-- Production database: Amazon RDS for PostgreSQL 18
+- Production database: Neon PostgreSQL 18
 - Production compute: Amazon ECS on AWS Fargate
 - Container registry: Amazon ECR
 
