@@ -15,6 +15,17 @@ describe('Auth routes', () => {
             expect(response.body.token).toEqual(expect.any(String));
         });
 
+        it('normalizes email input before authentication', async () => {
+            await createPersistedUser({ name: 'Login User', email: 'login-user@example.com' });
+
+            const response = await request(app)
+                .post('/auth/login')
+                .send({ email: 'LOGIN-USER@EXAMPLE.COM', password: 'password123' })
+                .expect(200);
+
+            expect(response.body.token).toEqual(expect.any(String));
+        });
+
         it('returns 401 for an invalid password', async () => {
             await createPersistedUser({
                 name: 'Invalid Password User',

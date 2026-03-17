@@ -58,6 +58,47 @@ describe('User routes', () => {
             expect(createdUser?.hobbies).toMatchObject(payload.hobbies);
         });
 
+        it('normalizes transformed fields before persisting a user', async () => {
+            const payload = {
+                name: '  Jane Doe  ',
+                email: 'JANE@EXAMPLE.COM',
+                password: 'password123',
+                favoriteFoods: [' Pizza ', 'Pasta  '],
+                hobbies: [
+                    {
+                        name: ' Running ',
+                        frequencyPerWeek: 4,
+                    },
+                ],
+            };
+
+            const response = await request(app).post('/users').send(payload).expect(201);
+
+            expect(response.body).toMatchObject({
+                name: 'Jane Doe',
+                email: 'jane@example.com',
+                favoriteFoods: ['Pizza', 'Pasta'],
+                hobbies: [
+                    {
+                        name: 'Running',
+                        frequencyPerWeek: 4,
+                    },
+                ],
+            });
+
+            const createdUser = await findUserById(response.body.id);
+
+            expect(createdUser?.name).toBe('Jane Doe');
+            expect(createdUser?.email).toBe('jane@example.com');
+            expect(createdUser?.favoriteFoods).toEqual(['Pizza', 'Pasta']);
+            expect(createdUser?.hobbies).toMatchObject([
+                {
+                    name: 'Running',
+                    frequencyPerWeek: 4,
+                },
+            ]);
+        });
+
         it('deduplicates favorite foods during user creation', async () => {
             const payload = {
                 name: 'Jane Duplicate Foodie',
