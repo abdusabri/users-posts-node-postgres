@@ -339,6 +339,34 @@ describe('User routes', () => {
             const secondCreated = new Date(response.body[1].createdAt).getTime();
             expect(firstCreated).toBeGreaterThanOrEqual(secondCreated);
         });
+
+        it('treats percent and underscore as literal search characters', async () => {
+            const [literalPercentUser, literalUnderscoreUser] = await Promise.all([
+                createPersistedUser({
+                    name: '100% Real',
+                    email: 'real@example.com',
+                }),
+                createPersistedUser({
+                    name: 'A_B',
+                    email: 'underscore@example.com',
+                }),
+            ]);
+            await createPersistedUser({
+                name: 'ACB',
+                email: 'wildcard-decoy@example.com',
+            });
+
+            const percentResponse = await request(app).get('/users?search=%').expect(200);
+            const underscoreResponse = await request(app).get('/users?search=A_B').expect(200);
+
+            expect(percentResponse.body).toHaveLength(1);
+            expect(percentResponse.body[0].id).toBe(literalPercentUser.id);
+            expect(percentResponse.body[0].name).toBe(literalPercentUser.name);
+
+            expect(underscoreResponse.body).toHaveLength(1);
+            expect(underscoreResponse.body[0].id).toBe(literalUnderscoreUser.id);
+            expect(underscoreResponse.body[0].name).toBe(literalUnderscoreUser.name);
+        });
     });
 
     describe('GET /users/:id', () => {

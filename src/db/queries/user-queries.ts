@@ -1,4 +1,4 @@
-import { asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { asc, desc, eq, or, sql } from 'drizzle-orm';
 import {
     SORT_ORDER_ASC,
     errorMessages,
@@ -73,6 +73,10 @@ function getRequiredIdByName(
     }
 
     return id;
+}
+
+function escapeLikeSearchValue(value: string) {
+    return value.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
 }
 
 async function upsertNamedRows(
@@ -225,8 +229,12 @@ async function findUserRecordByEmail(email: string) {
 
 async function findUserRecords(sortOrder?: SortOrder, search?: string) {
     const db = await getDb();
+    const searchPattern = search ? `%${escapeLikeSearchValue(search)}%` : undefined;
     const where = search
-        ? or(ilike(users.name, `%${search}%`), ilike(users.email, `%${search}%`))
+        ? or(
+              sql`${users.name} ilike ${searchPattern} escape '\\'`,
+              sql`${users.email} ilike ${searchPattern} escape '\\'`,
+          )
         : undefined;
 
     if (sortOrder === undefined) {
