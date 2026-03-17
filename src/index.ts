@@ -3,6 +3,9 @@ import { closeDatabase, verifyDatabaseConnection } from './db/client';
 import { errorMessages } from './constants-types';
 import { env } from './env';
 
+const FORCE_CLOSE_CONNECTIONS_DELAY_MS = 10_000;
+const FORCE_EXIT_DELAY_MS = 15_000;
+
 async function start() {
     try {
         await verifyDatabaseConnection();
@@ -10,20 +13,72 @@ async function start() {
             console.log(`[server]: Server is running at http://localhost:${env.PORT}`);
         });
 
-        const shutdown = async (signal: string) => {
-            console.log(`[server]: Received ${signal}, shutting down`);
-            server.close(async () => {
+        let isShuttingDown = false;
+        let forceCloseConnectionsTimer: NodeJS.Timeout | undefined;
+        let forceExitTimer: NodeJS.Timeout | undefined;
+
+        const cleanupAndExit = async (exitCode: number) => {
+            if (forceCloseConnectionsTimer) {
+                clearTimeout(forceCloseConnectionsTimer);
+            }
+
+            if (forceExitTimer) {
+                clearTimeout(forceExitTimer);
+            }
+
+            try {
                 await closeDatabase();
-                process.exit(0);
-            });
+                process.exit(exitCode);
+            } catch (error) {
+                console.error('[server]: Failed to close database during shutdown', error);
+                process.exit(1);
+            }
         };
 
-        process.on('SIGINT', () => {
-            void shutdown('SIGINT');
+        const shutdown = (signal: string) => {
+            if (isShuttingDown) {
+                console.log(`[server]: ${signal} received while shutdown is already in progress`);
+                return;
+            }
+
+            isShuttingDown = true;
+            console.log(`[server]: Received ${signal}, shutting down`);
+
+            server.close((error) => {
+                if (error) {
+                    console.error('[server]: Failed to close HTTP server during shutdown', error);
+                    void cleanupAndExit(1);
+                    return;
+                }
+
+                void cleanupAndExit(0);
+            });
+
+            setImmediate(() => {
+                server.closeIdleConnections();
+            });
+
+            forceCloseConnectionsTimer = setTimeout(() => {
+                console.warn(
+                    `[server]: Force closing remaining connections after ${FORCE_CLOSE_CONNECTIONS_DELAY_MS}ms`,
+                );
+                server.closeAllConnections();
+            }, FORCE_CLOSE_CONNECTIONS_DELAY_MS);
+            forceCloseConnectionsTimer.unref();
+
+            forceExitTimer = setTimeout(() => {
+                console.error(`[server]: Forced shutdown timed out after ${FORCE_EXIT_DELAY_MS}ms`);
+                process.exit(1);
+            }, FORCE_EXIT_DELAY_MS);
+            forceExitTimer.unref();
+        };
+
+        process.once('SIGINT', () => {
+            shutdown('SIGINT');
         });
 
-        process.on('SIGTERM', () => {
-            void shutdown('SIGTERM');
+        process.once('SIGTERM', () => {
+            shutdown('SIGTERM');
         });
     } catch (error) {
         console.error(errorMessages.failedToConnectToDatabase, error);
