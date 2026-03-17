@@ -232,6 +232,8 @@ async function findUserRecordByEmail(email: string) {
 async function findUserRecords(sortOrder?: SortOrder, search?: string) {
     const db = await getDb();
     const searchPattern = search ? `%${escapeLikeSearchValue(search)}%` : undefined;
+    // This uses a non-left-anchored ILIKE pattern, so a normal B-tree index will not help.
+    // If this search becomes performance-sensitive, add pg_trgm with GIN/GiST indexes on users.name and users.email.
     const where = search
         ? or(
               sql`${users.name} ilike ${searchPattern} escape '\\'`,
@@ -247,6 +249,7 @@ async function findUserRecords(sortOrder?: SortOrder, search?: string) {
     }
 
     return db.query.users.findMany({
+        // A created_at index can help ORDER BY, but it is usually most valuable once this endpoint is paginated.
         where,
         orderBy: sortOrder === SORT_ORDER_ASC ? asc(users.createdAt) : desc(users.createdAt),
         ...userRecordQueryOptions,

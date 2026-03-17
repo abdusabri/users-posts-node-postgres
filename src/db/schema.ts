@@ -25,6 +25,7 @@ export const users = pgTable('users', {
     name: varchar('name', { length: USER_NAME_MAX_LENGTH }).notNull(),
     email: varchar('email', { length: USER_EMAIL_MAX_LENGTH }).notNull().unique(),
     passwordHash: text('password_hash').notNull(),
+    // Consider a B-tree index here if user-list pagination or created_at sorting becomes a hot path.
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
 });
