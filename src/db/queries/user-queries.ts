@@ -340,15 +340,23 @@ export async function updateUserById(id: string, updates: UpdateUserInput): Prom
     const db = await getDb();
     const dedupedFavoriteFoodNames = dedupeFavoriteFoodNames(updates.favoriteFoods);
     const dedupedHobbyValues = dedupeHobbiesByName(updates.hobbies);
+    let hasUpdatedUser = false;
 
     await db.transaction(async (tx) => {
-        await tx
+        const [updatedUser] = await tx
             .update(users)
             .set({
                 ...(updates.name !== undefined ? { name: updates.name } : {}),
                 updatedAt: new Date(),
             })
-            .where(eq(users.id, id));
+            .where(eq(users.id, id))
+            .returning({ id: users.id });
+
+        if (!updatedUser) {
+            return;
+        }
+
+        hasUpdatedUser = true;
 
         if (dedupedFavoriteFoodNames !== undefined) {
             await replaceUserFavoriteFoodLinks(tx, id, dedupedFavoriteFoodNames);
@@ -359,10 +367,19 @@ export async function updateUserById(id: string, updates: UpdateUserInput): Prom
         }
     });
 
+    if (!hasUpdatedUser) {
+        return null;
+    }
+
     return findUserById(id);
 }
 
-export async function deleteUserById(id: string) {
+export async function deleteUserById(id: string): Promise<boolean> {
     const db = await getDb();
-    await db.delete(users).where(eq(users.id, id));
+    const [deletedUser] = await db
+        .delete(users)
+        .where(eq(users.id, id))
+        .returning({ id: users.id });
+
+    return deletedUser !== undefined;
 }

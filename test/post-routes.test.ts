@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { app } from '../src/app';
+import * as postQueries from '../src/db/queries/post-queries';
 import { findPostById } from '../src/db/queries/post-queries';
 import { findUserById } from '../src/db/queries/user-queries';
 import { createAuthenticatedUser, createPersistedUser } from './helpers/auth-helper';
@@ -376,6 +377,35 @@ describe('Post routes', () => {
             expect(response.body.error).toBe('Validation failed');
             expect(response.body.details[0].path).toBe('body.content');
         });
+
+        it('returns 404 when the post disappears before the update is applied', async () => {
+            const { token } = await createAuthenticatedUser({
+                name: 'Concurrent Update Poster',
+                email: 'concurrent-update-poster@example.com',
+            });
+
+            const createResponse = await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ title: 'Concurrent Post', content: 'Concurrent content' })
+                .expect(201);
+
+            const updatePostByIdSpy = jest
+                .spyOn(postQueries, 'updatePostById')
+                .mockResolvedValueOnce(null);
+
+            try {
+                const response = await request(app)
+                    .put(`/posts/${createResponse.body.id}`)
+                    .set('Authorization', `Bearer ${token}`)
+                    .send({ title: 'Concurrent Post Updated', content: 'Updated content' })
+                    .expect(404);
+
+                expect(response.body.error).toBe('Post not found');
+            } finally {
+                updatePostByIdSpy.mockRestore();
+            }
+        });
     });
 
     describe('DELETE /posts/:id', () => {
@@ -398,6 +428,34 @@ describe('Post routes', () => {
 
             const deletedPost = await findPostById(createResponse.body.id);
             expect(deletedPost).toBeNull();
+        });
+
+        it('returns 404 when the post disappears before the delete is applied', async () => {
+            const { token } = await createAuthenticatedUser({
+                name: 'Concurrent Delete Poster',
+                email: 'concurrent-delete-poster@example.com',
+            });
+
+            const createResponse = await request(app)
+                .post('/posts')
+                .set('Authorization', `Bearer ${token}`)
+                .send({ title: 'Delete Concurrent Post', content: 'Delete concurrent content' })
+                .expect(201);
+
+            const deletePostByIdSpy = jest
+                .spyOn(postQueries, 'deletePostById')
+                .mockResolvedValueOnce(false);
+
+            try {
+                const response = await request(app)
+                    .delete(`/posts/${createResponse.body.id}`)
+                    .set('Authorization', `Bearer ${token}`)
+                    .expect(404);
+
+                expect(response.body.error).toBe('Post not found');
+            } finally {
+                deletePostByIdSpy.mockRestore();
+            }
         });
 
         it('returns 401 when deleting a post without authentication', async () => {

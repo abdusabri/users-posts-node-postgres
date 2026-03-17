@@ -3,6 +3,7 @@ import { app } from '../src/app';
 import { SORT_ORDER_ASC, SORT_ORDER_DESC } from '../src/constants-types';
 import { getDb } from '../src/db/client';
 import { findPosts } from '../src/db/queries/post-queries';
+import * as userQueries from '../src/db/queries/user-queries';
 import { findUserById } from '../src/db/queries/user-queries';
 import { favoriteFoods, hobbies } from '../src/db/schema';
 import { createAuthenticatedUser, createPersistedUser } from './helpers/auth-helper';
@@ -532,6 +533,29 @@ describe('User routes', () => {
 
             expect(response.body.error).toBe('You can only update your own account');
         });
+
+        it('returns 404 when the user disappears before the update is applied', async () => {
+            const { token, userId } = await createAuthenticatedUser({
+                name: 'Concurrent Update User',
+                email: 'concurrent-update-user@example.com',
+            });
+
+            const updateUserByIdSpy = jest
+                .spyOn(userQueries, 'updateUserById')
+                .mockResolvedValueOnce(null);
+
+            try {
+                const response = await request(app)
+                    .patch(`/users/${userId}`)
+                    .set('Authorization', `Bearer ${token}`)
+                    .send({ name: 'Updated Concurrent User' })
+                    .expect(404);
+
+                expect(response.body.error).toBe('User not found');
+            } finally {
+                updateUserByIdSpy.mockRestore();
+            }
+        });
     });
 
     describe('DELETE /users/:id', () => {
@@ -547,6 +571,28 @@ describe('User routes', () => {
                 .expect(204);
 
             await request(app).get(`/users/${userId}`).expect(404);
+        });
+
+        it('returns 404 when the user disappears before the delete is applied', async () => {
+            const { token, userId } = await createAuthenticatedUser({
+                name: 'Concurrent Delete User',
+                email: 'concurrent-delete-user@example.com',
+            });
+
+            const deleteUserByIdSpy = jest
+                .spyOn(userQueries, 'deleteUserById')
+                .mockResolvedValueOnce(false);
+
+            try {
+                const response = await request(app)
+                    .delete(`/users/${userId}`)
+                    .set('Authorization', `Bearer ${token}`)
+                    .expect(404);
+
+                expect(response.body.error).toBe('User not found');
+            } finally {
+                deleteUserByIdSpy.mockRestore();
+            }
         });
 
         it('deletes posts authored by the deleted user and keeps unrelated posts', async () => {

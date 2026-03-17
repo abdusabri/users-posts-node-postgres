@@ -85,6 +85,11 @@ export async function updatePost(req: Request, res: Response, next: NextFunction
         }
 
         const updatedPost = await updatePostById(id, title, content);
+
+        if (!updatedPost) {
+            return next(new NotFoundError(errorMessages.postNotFound));
+        }
+
         return res.status(200).json(updatedPost);
     } catch (error) {
         return next(error);
@@ -106,7 +111,12 @@ export async function deletePost(req: Request, res: Response, next: NextFunction
             return next(new ForbiddenError(errorMessages.canOnlyDeleteOwnPosts));
         }
 
-        await deletePostById(id);
+        const hasDeletedPost = await deletePostById(id);
+
+        if (!hasDeletedPost) {
+            return next(new NotFoundError(errorMessages.postNotFound));
+        }
+
         return res.status(204).send();
     } catch (error) {
         return next(error);

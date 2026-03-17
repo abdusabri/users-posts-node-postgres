@@ -69,6 +69,11 @@ export async function updateUser(req: Request, res: Response, next: NextFunction
         }
 
         const updatedUser = await updateUserById(id, { name, favoriteFoods, hobbies });
+
+        if (!updatedUser) {
+            return next(new NotFoundError(errorMessages.userNotFound));
+        }
+
         return res.status(200).json(updatedUser);
     } catch (error) {
         return next(error);
@@ -90,7 +95,12 @@ export async function deleteUser(req: Request, res: Response, next: NextFunction
             return next(new NotFoundError(errorMessages.userNotFound));
         }
 
-        await deleteUserById(id);
+        const hasDeletedUser = await deleteUserById(id);
+
+        if (!hasDeletedUser) {
+            return next(new NotFoundError(errorMessages.userNotFound));
+        }
+
         return res.status(204).send();
     } catch (error) {
         return next(error);
