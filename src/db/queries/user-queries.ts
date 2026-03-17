@@ -101,6 +101,8 @@ async function upsertNamedRows(
     return executor
         .insert(table)
         .values(names.map((name) => ({ name })))
+        // This currently uses a no-op conflict update so PostgreSQL returns rows for both inserts and conflicts.
+        // A future cleanup can switch to DO NOTHING plus a follow-up SELECT to avoid unnecessary updates.
         .onConflictDoUpdate({
             target: table.name,
             set: {
